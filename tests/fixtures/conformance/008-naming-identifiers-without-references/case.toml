@@ -1,0 +1,33 @@
+title = "Naming identifiers that emit no reference facts"
+question = "When an identifier appears only as a label, a class-expression name, an object-property key, `this`, or a `MetaProperty`, does it stay out of the reference facts?"
+
+[python]
+status = "NOT_APPLICABLE"
+reason = "Python has no labeled statement, class-expression, `this`, or `MetaProperty` identifier form; the corresponding names are declarations or attribute keys rather than a distinct naming-only syntax."
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { symbol = "a.main", kind = "function", at = "a.js:1" },
+  { symbol = "a.render", kind = "function", at = "a.js:6" },
+  { symbol = "a.outer", kind = "function", at = "a.js:7" },
+  { symbol = "a.target", kind = "function", at = "a.js:8" },
+  { edge = "contains", from = "meta.js", to = "meta" },
+  { edge = "contains", from = "good.js", to = "good" },
+]
+forbid = [
+  { edge = "references", from = "a.main", to = "a.render" },
+  { edge = "references", from = "a.main", to = "a.outer" },
+  { edge = "references", from = "a.main", to = "a.target" },
+  { edge = "calls", from = "a.main", to = "a.render" },
+  { edge = "calls", from = "a.main", to = "a.outer" },
+  { edge = "calls", from = "a.main", to = "a.target" },
+  { edge = "calls", from = "meta" },
+  { edge = "references", from = "meta" },
+  { edge = "references", from = "a.main", unresolved = "new" },
+  { edge = "references", from = "a.main", unresolved = "target" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no labeled statement, class expression, property key, or `MetaProperty` operation."

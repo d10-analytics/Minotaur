@@ -1,0 +1,25 @@
+title = "Declaration and catch pattern defaults through the shared walker"
+question = "When a declaration, loop-header, or catch pattern carries a default initializer or a computed key, does the shared pattern walker still execute its expressions?"
+
+[python]
+status = "NOT_APPLICABLE"
+reason = "Python assignment targets have no default-value or computed-key pattern syntax; its analogous parameter defaults are a different operation."
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { edge = "calls", from = "app", to = "app.topHelper", at = "app.js:6" },
+  { edge = "calls", from = "app.nested", to = "app.nestedHelper", at = "app.js:7" },
+  { edge = "calls", from = "app", to = "app.loopHelper", at = "app.js:8" },
+  { edge = "calls", from = "app", to = "app.catchTarget", at = "app.js:9" },
+  { edge = "references", from = "app", to = "app.key", at = "app.js:10" },
+]
+forbid = [
+  { edge = "calls", from = "app", to = "app.nestedHelper" },
+  { edge = "calls", from = "app.nested", to = "app.topHelper" },
+  { edge = "references", from = "app", unresolved = "v" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no declaration, loop-header, or catch binding-pattern operation."
