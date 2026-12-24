@@ -152,7 +152,9 @@ def match_graph(case: Any, language: Any, result: AnalysisResult) -> list[str]:
         if hasattr(fact, "edge"):
             if not graph.has_owner(fact.source):
                 problems.append(f"{prefix}: forbid fact ({_fact_text(fact)}) names an absent owner")
-            if (fact.to or fact.unresolved) and not graph.has_target(fact):
+            # An unresolved reference is absent by nature, so only a named
+            # symbol target must exist.
+            if fact.to and not graph.has_target(fact):
                 problems.append(
                     f"{prefix}: forbid fact ({_fact_text(fact)}) names an absent target"
                 )
@@ -193,8 +195,7 @@ def test_case_matches_graph(case: Any, language: Any) -> None:
 
 
 def test_committed_tree_loads_case_001() -> None:
-    assert [case.folder for case in COMMITTED] == ["001-repeated-function-declarations"]
-    case = COMMITTED[0]
+    (case,) = (item for item in COMMITTED if item.folder == "001-repeated-function-declarations")
     assert [(item.language, item.status) for item in case.languages] == [
         ("python", "SUPPORTED"),
         ("javascript", "SUPPORTED"),
@@ -624,6 +625,7 @@ def supported(*lines: str) -> str:
     return 'status = "SUPPORTED"\n' + "\n".join(lines)
 
 
+SYMBOLS_CALLER = '{ symbol = "app.caller", at = "app.py:1" }'
 VALID = supported(f"expect = [{SYMBOLS}, {CALL}]")
 RUNNER_FAILURES = [
     (
@@ -682,6 +684,26 @@ def test_runner_reports_each_failure(tmp_path: Path, table: str, message: str) -
     assert len(problems) == 1
     assert problems[0].startswith(f"{NAME}/python: ")
     assert message in problems[0]
+
+
+UNRESOLVED_SOURCE = "def caller():\n    return missing()\n"
+UNRESOLVED_FORBID = '{{ edge = "references", from = "app.caller", unresolved = "{text}" }}'
+
+
+def test_forbid_of_an_absent_unresolved_reference_reports_nothing(tmp_path: Path) -> None:
+    table = supported(
+        f"expect = [{SYMBOLS_CALLER}]", f"forbid = [{UNRESOLVED_FORBID.format(text='other')}]"
+    )
+    assert run(tmp_path, table, UNRESOLVED_SOURCE) == []
+
+
+def test_forbid_of_a_present_unresolved_reference_is_reported(tmp_path: Path) -> None:
+    table = supported(
+        f"expect = [{SYMBOLS_CALLER}]", f"forbid = [{UNRESOLVED_FORBID.format(text='missing')}]"
+    )
+    problems = run(tmp_path, table, UNRESOLVED_SOURCE)
+    assert len(problems) == 1
+    assert "is present" in problems[0]
 
 
 def test_unexpected_parse_error_is_reported(tmp_path: Path) -> None:
