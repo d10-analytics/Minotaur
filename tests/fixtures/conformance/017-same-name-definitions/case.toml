@@ -1,0 +1,42 @@
+title = "Same-name definitions"
+question = "When two definitions share a name, does each keep its own symbol, and does a use resolve only to a definition the source selects?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { symbol = "first.helper", kind = "function", at = "first.py:1" },
+  { symbol = "second.helper", kind = "function", at = "second.py:1" },
+  { edge = "imports", from = "app", to = "second.helper", at = "app.py:1" },
+  { edge = "calls", from = "app.caller", to = "second.helper", at = "app.py:5" },
+]
+forbid = [
+  { edge = "imports", from = "app", to = "first" },
+  { edge = "calls", from = "app.caller", to = "first.helper" },
+]
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { symbol = "first.helper", kind = "function", at = "first.js:1" },
+  { symbol = "second.helper", kind = "function", at = "second.js:1" },
+  { edge = "imports", from = "app", to = "second", at = "app.js:1" },
+  { edge = "calls", from = "app.caller", to = "second.helper", at = "app.js:4" },
+]
+forbid = [
+  { edge = "imports", from = "app", to = "first" },
+  { edge = "calls", from = "app.caller", to = "first.helper" },
+]
+
+[sql]
+status = "SUPPORTED"
+expect = [
+  { symbol = "dbo.orders", kind = "sql:table", at = "first.sql:1" },
+  { symbol = "dbo.orders", kind = "sql:table", at = "second.sql:1" },
+  { edge = "references", from = "dbo.recent", unresolved = "dbo.orders", at = "views.sql:2" },
+]
+forbid = [{ edge = "sql:reads-from", from = "dbo.recent" }]
+diagnostics = [
+  { code = "duplicate-declaration", at = "first.sql:1" },
+  { code = "duplicate-declaration", at = "second.sql:1" },
+  { code = "ambiguous-reference", at = "views.sql:2" },
+]

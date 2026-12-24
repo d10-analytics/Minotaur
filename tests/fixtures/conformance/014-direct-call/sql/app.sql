@@ -1,0 +1,17 @@
+CREATE FUNCTION dbo.helper() RETURNS INT AS
+BEGIN
+    RETURN 1;
+END;
+GO
+
+CREATE VIEW dbo.caller AS
+SELECT dbo.helper() AS value;
+GO
+
+CREATE PROCEDURE dbo.task AS
+SELECT 1;
+GO
+
+CREATE PROCEDURE dbo.runner AS
+EXEC dbo.task;
+GO
