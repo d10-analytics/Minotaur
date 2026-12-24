@@ -67,6 +67,7 @@ src = ["src"]
 extend-exclude = [
     "tests/fixtures/equivalence_root/workflow/util.py",
     "tests/fixtures/equivalence_root/workflow/declared_encoding.py",
+    "tests/fixtures/conformance",
 ]
 force-exclude = true
 
