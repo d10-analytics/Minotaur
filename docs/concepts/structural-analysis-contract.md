@@ -11,8 +11,8 @@ references below name natural public tests; each test builds a temporary
 workspace, analyzes it through the normal public path, and asserts the graph
 relationship or query result that would fail if the behavior were removed.
 
-The cross-language lookup and maintenance authority is the
-[interpreter edge-case catalog](interpreter-edge-cases.md). This contract
+The [interpreter edge-case catalog](interpreter-edge-cases.md) is generated
+from the conformance cases and holds the cross-language lookup. This contract
 keeps the detailed graph meanings and natural proof context; it does not
 duplicate the catalog's language matrix.
 

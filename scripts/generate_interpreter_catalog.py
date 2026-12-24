@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Load and validate the interpreter conformance cases.
+"""Load, validate and render the interpreter conformance cases.
 
 Each case is a folder under ``tests/fixtures/conformance/`` named
 ``NNN-short-name`` that holds a ``case.toml`` and one analysis-root folder per
 registered language.  This module only reads and validates those folders and
 returns plain frozen dataclasses; it performs no analysis.  The conformance
-test owns analysis and fact matching.
+test owns analysis and fact matching.  :func:`render` turns the loaded cases
+into the edge-case catalog page and :func:`main` writes it.
 
 TOML is read through :func:`minotaur.config.read_toml_file`.  Every refusal is
 a :class:`CaseError` whose message starts with the case folder name.
@@ -21,9 +22,17 @@ from pathlib import Path
 from minotaur.config import ConfigError, read_toml_file
 from minotaur.graph_model.provenance import RelationshipKind, SymbolKind
 from minotaur.language_interpreter.contract import DiagnosticCode
-from minotaur.language_interpreter.registry import InterpreterRegistration, InterpreterRegistry
+from minotaur.language_interpreter.registry import (
+    InterpreterRegistration,
+    InterpreterRegistry,
+    default_registry,
+)
 from minotaur.query.sql import CURRENT_SQL_DEPENDENCY_KINDS
 
+ROOT = Path(__file__).resolve().parents[1]
+CASES_ROOT = ROOT / "tests" / "fixtures" / "conformance"
+PAGE = ROOT / "docs" / "concepts" / "interpreter-edge-cases.md"
+REGENERATE_COMMAND = "python3 scripts/generate_interpreter_catalog.py"
 CASE_FILE = "case.toml"
 NAMESPACE_PREFIX = "minotaur-"
 STATUSES = ("SUPPORTED", "PARTIAL", "UNSUPPORTED", "KNOWN_GAP", "NOT_APPLICABLE")
@@ -368,3 +377,150 @@ def _load_diagnostics(
         assert isinstance(code, str)
         loaded.append(DiagnosticFact(code, at))
     return tuple(loaded)
+
+
+# --- page rendering ---------------------------------------------------------
+
+_VOCABULARY = (
+    ("SUPPORTED", "Minotaur records the result the case describes."),
+    ("PARTIAL", "Minotaur records the result for the subset the reason states."),
+    (
+        "UNSUPPORTED",
+        "Minotaur does not record this, and no planned change targets it. "
+        "The reason states the conservative boundary.",
+    ),
+    (
+        "KNOWN_GAP",
+        "Minotaur should record the correct result and does not yet, and a planned change "
+        "targets this language. The missing facts are listed apart from what is recorded today.",
+    ),
+    (
+        "NOT_APPLICABLE",
+        "The language has no corresponding operation. The reason says why.",
+    ),
+)
+
+
+def _github_slug(heading: str) -> str:
+    """The GitHub-style anchor for a heading, as the documentation link check computes it."""
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def _heading(case: Case) -> str:
+    return f"{case.number:03d} \u2014 {case.title}"
+
+
+def _fence(text: str) -> str:
+    """A backtick fence longer than any backtick run inside ``text``."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def _code(text: str) -> str:
+    return f"{_fence(text)}{text}{_fence(text)}" if "`" in text else f"`{text}`"
+
+
+def _where(fact: Fact) -> str:
+    return f" at {_code(fact.at)}" if fact.at else ""
+
+
+def _fact_sentence(fact: Fact) -> str:
+    if isinstance(fact, SymbolFact):
+        text = f"Symbol {_code(fact.symbol)}"
+        if fact.kind:
+            text += f" of kind {_code(fact.kind)}"
+        if fact.role is False:
+            text += " with no role"
+        elif fact.role:
+            text += f" with role {_code(str(fact.role))}"
+        return f"{text}{_where(fact)}."
+    text = f"A {_code(fact.edge)} relationship from {_code(fact.source)}"
+    if fact.unresolved is not None:
+        text += f" to the unresolved reference {_code(fact.unresolved)}"
+    elif fact.to is not None:
+        text += f" to {_code(fact.to)}"
+        if fact.to_at:
+            text += f" (target at {_code(fact.to_at)})"
+    else:
+        text = f"Any {_code(fact.edge)} relationship from {_code(fact.source)}"
+    return f"{text}{_where(fact)}."
+
+
+def _source_files(root: Path) -> list[tuple[str, str]]:
+    files = [path for path in root.rglob("*") if path.is_file()]
+    files.sort(key=lambda path: path.relative_to(root).as_posix())
+    return [(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")) for path in files]
+
+
+def _render_language(language: LanguageCase) -> list[str]:
+    lines = [f"#### {language.language} \u2014 {language.status}", ""]
+    if language.reason:
+        lines += [language.reason, ""]
+    if language.root is None:
+        return lines
+    for relative, text in _source_files(language.root):
+        fence = _fence(text)
+        body = text if text.endswith("\n") or not text else text + "\n"
+        lines += [f"`{relative}`", "", f"{fence}{language.language}", body + fence, ""]
+    groups = (
+        ("Recorded today", [_fact_sentence(fact) for fact in language.expect]),
+        ("Must not be recorded", [_fact_sentence(fact) for fact in language.forbid]),
+        ("Missing today (known gap)", [_fact_sentence(fact) for fact in language.gap]),
+        (
+            "Reported diagnostics",
+            [f"{_code(item.code)} at {_code(item.at)}." for item in language.diagnostics],
+        ),
+    )
+    for title, sentences in groups:
+        if sentences:
+            lines += [f"**{title}**", "", *(f"- {sentence}" for sentence in sentences), ""]
+    return lines
+
+
+def render(cases: tuple[Case, ...]) -> str:
+    """The catalog page for ``cases``, ending in one newline."""
+    lines = [
+        "# Interpreter edge-case catalog",
+        "",
+        f"This page is generated from the conformance cases. Do not edit it; regenerate it "
+        f"with `{REGENERATE_COMMAND}`.",
+        "",
+        "## Status vocabulary",
+        "",
+        "Every registered language has exactly one status for every case:",
+        "",
+        *(f"- `{status}` \u2014 {meaning}" for status, meaning in _VOCABULARY),
+        "",
+        "## Case table",
+        "",
+    ]
+    names = [language.language for language in cases[0].languages] if cases else []
+    lines += [
+        "| Case | Goal | " + " | ".join(names) + " |",
+        "| --- | --- | " + " | ".join("---" for _ in names) + " |",
+    ]
+    for case in cases:
+        link = f"[{case.number:03d}](#{_github_slug(_heading(case))})"
+        goal = case.title.replace("|", "\\|")
+        statuses = " | ".join(language.status for language in case.languages)
+        lines.append(f"| {link} | {goal} | {statuses} |")
+    # The sources are shown as written, so the repository formatter must leave them alone.
+    lines += ["", "<!-- fmt:off -->", "", "## Cases", ""]
+    for case in cases:
+        lines += [f"### {_heading(case)}", "", case.question, ""]
+        for language in case.languages:
+            lines += _render_language(language)
+    lines += ["<!-- fmt:on -->"]
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def main() -> None:
+    """Write the catalog page for the committed cases."""
+    PAGE.write_text(
+        render(load_cases(CASES_ROOT, default_registry())), encoding="utf-8", newline="\n"
+    )
+
+
+if __name__ == "__main__":
+    main()
