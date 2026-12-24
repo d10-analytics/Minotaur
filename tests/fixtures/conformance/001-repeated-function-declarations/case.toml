@@ -1,0 +1,32 @@
+title = "Repeated direct function declarations"
+question = "When a language has repeated direct function declarations, does a later bare use resolve to the last direct binding while preserving lexical shadowing?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { symbol = "app.helper", kind = "function", at = "app.py:1" },
+  { symbol = "app.helper", kind = "function", at = "app.py:5" },
+  { edge = "contains", from = "app", to = "app.helper", to_at = "app.py:1" },
+  { edge = "contains", from = "app", to = "app.helper", to_at = "app.py:5" },
+  { edge = "calls", from = "app", to = "app.helper", to_at = "app.py:5", at = "app.py:9" },
+]
+forbid = [{ edge = "calls", from = "app", to = "app.helper", to_at = "app.py:1" }]
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { symbol = "app.target", kind = "function", at = "app.js:1" },
+  { symbol = "app.target", kind = "function", at = "app.js:2" },
+  { edge = "contains", from = "app", to = "app.target", to_at = "app.js:1" },
+  { edge = "contains", from = "app", to = "app.target", to_at = "app.js:2" },
+  { edge = "calls", from = "app", to = "app.target", to_at = "app.js:2", at = "app.js:3" },
+]
+forbid = [
+  { edge = "calls", from = "app", to = "app.target", to_at = "app.js:1" },
+  { edge = "calls", from = "app.shadow" },
+  { edge = "references", from = "app.shadow" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no corresponding direct function declaration operation."
