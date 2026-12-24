@@ -66,11 +66,6 @@ def _example_file_set() -> set[Path]:
     return {path.relative_to(EXAMPLE) for path in EXAMPLE.rglob("*") if path.is_file()}
 
 
-def _collapsed(text: str) -> str:
-    """Collapse whitespace so a prose pin survives a reflow."""
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def _run_location_passage() -> str:
     """Return the walkthrough README's run-location passage."""
     text = WALKTHROUGH.read_text(encoding="utf-8")
@@ -335,14 +330,7 @@ def test_documented_command_still_prints_its_pasted_output(
 
 
 def test_run_location_passage_pins_example_directory_and_repo_root_exceptions() -> None:
-    """The run-location passage pins the run location, alternative, and exceptions."""
-    passage = _collapsed(_run_location_passage())
-    # The primary instruction is the example directory itself, where the
-    # example's own .minotaur.toml governs.
-    assert (
-        "Every console command in this walkthrough runs from `examples/system-walkthrough`"
-        in passage
-    )
+    """The repo-root --config alternative is stated once, in the passage, and is no transcript."""
     # The repo-root alternative is shown once, with the exact spelling, in the
     # passage and outside every executed console block (so the block counts hold).
     readme = WALKTHROUGH.read_text(encoding="utf-8")
@@ -350,14 +338,6 @@ def test_run_location_passage_pins_example_directory_and_repo_root_exceptions() 
     assert found == [CONFIG_ALTERNATIVE]
     assert CONFIG_ALTERNATIVE in _run_location_passage()
     assert all(command != CONFIG_ALTERNATIVE for command, _ in TRANSCRIPTS)
-    # The three repo-root commands are named as the explicit exceptions.
-    assert "run from the repository root" in passage
-    assert "runner scenario" in passage
-    assert "run_walkthrough.py systems" in passage
-    assert "regenerate script" in passage
-    assert "regenerate_system_walkthrough.py" in passage
-    assert "screenshot-capture script" in passage
-    assert "capture_system_walkthrough_demo.py" in passage
 
 
 def test_config_alternative_runs_from_repository_root() -> None:

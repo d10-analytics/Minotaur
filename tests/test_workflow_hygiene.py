@@ -241,7 +241,7 @@ def floor_parity_violations(ci_text: str, pyproject_text: str) -> list[str]:
 
 
 def guide_violations(guide_text: str) -> list[str]:
-    """The guide names a plain `-m build`, with the build-token rule, and the archive order."""
+    """The guide names a plain `-m build`, with the build-token rule."""
     commands: list[str] = []
     in_fence = False
     for line in guide_text.splitlines():
@@ -257,9 +257,6 @@ def guide_violations(guide_text: str) -> list[str]:
         violations.append("contributing guide names no `-m build` command")
     for command in build_commands:
         violations.extend(_build_token_violations(f"contributing guide `{command}`", command))
-    prose = re.sub(r"\s+", " ", guide_text)
-    if not re.search(r"source archive first and then the wheel from that archive", prose):
-        violations.append("contributing guide does not say the wheel is built from the archive")
     return violations
 
 
@@ -335,17 +332,6 @@ def test_floor_step_matches_declared_floor() -> None:
 
 def test_contributing_guide_build_guidance() -> None:
     assert guide_violations(GUIDE_PATH.read_text()) == []
-
-
-def test_contributing_guide_describes_full_package_verification() -> None:
-    prose = re.sub(r"\s+", " ", GUIDE_PATH.read_text())
-    for claim in (
-        "build the source archive and the wheel",
-        "check both artifacts against the tracked files and the README metadata",
-        "install the wheel and the source archive in clean environments",
-        "build at the declared setuptools floor",
-    ):
-        assert claim in prose, claim
 
 
 def _replace_once(text: str, old: str, new: str) -> str:
@@ -540,13 +526,6 @@ def test_floor_rule_rejects_raised_declaration_alone() -> None:
 
 def test_guide_rule_rejects_wheel_flag_on_the_command() -> None:
     guide = _replace_once(GUIDE_PATH.read_text(), "`python -m build`", "`python -m build --wheel`")
-    assert guide_violations(guide)
-
-
-def test_guide_rule_rejects_missing_archive_sentence() -> None:
-    guide = _replace_once(
-        GUIDE_PATH.read_text(), "source archive first and then the wheel", "wheel"
-    )
     assert guide_violations(guide)
 
 

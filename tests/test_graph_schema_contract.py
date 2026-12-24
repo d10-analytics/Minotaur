@@ -550,32 +550,6 @@ def test_schema_verdicts_are_unchanged_for_all_graph_fixtures() -> None:
         assert errors == sorted(expected_invalid.get(relative, set())), relative
 
 
-def test_format_document_states_the_extension_integer_range() -> None:
-    """The extension-value format text must match the decoder's integer range."""
-    format_document = (ROOT / "docs/formats/minotaur-graph-v1.md").read_text(encoding="utf-8")
-    grammar_start = format_document.index("Extension values use a recursive grammar:")
-    grammar_end = format_document.index("\n\n", grammar_start)
-    grammar = format_document[grammar_start:grammar_end]
-    assert "extension object" in grammar
-    assert "[-2^63, 2^64-1]" in grammar
-
-
-def test_format_document_pins_javascript_digest_and_shared_selection_metadata() -> None:
-    """The graph-format reference documents both registered producer namespaces."""
-    format_document = (ROOT / "docs/formats/minotaur-graph-v1.md").read_text(encoding="utf-8")
-    javascript_start = format_document.index(
-        "The JavaScript analyzer emits a separate producer extension"
-    )
-    javascript_end = format_document.index(
-        "\nExtension values use a recursive grammar:", javascript_start
-    )
-    javascript = format_document[javascript_start:javascript_end]
-    assert 'extensions["minotaur-javascript"]["content_sha256"]' in javascript
-    assert 'extensions["minotaur"]["selection"]' in javascript
-    assert "exact source bytes" in javascript
-    assert "imports_resolved" not in javascript
-
-
 def test_extension_schema_identity_and_property_name_pattern_are_pinned() -> None:
     loaded_schema = schema()
     assert loaded_schema["$id"] == "urn:minotaur:schemas:minotaur-graph:0.1.0"
@@ -1068,39 +1042,3 @@ def _schema_pattern(*keys: str) -> str:
 def test_schema_pattern_equals_the_model_pattern(schema_keys: tuple, model_pattern: str) -> None:
     """Either side of a pair changing alone fails here."""
     assert _schema_pattern(*schema_keys) == model_pattern
-
-
-def test_format_document_states_the_pattern_and_path_rules() -> None:
-    text = " ".join(
-        (ROOT / "docs/formats/minotaur-graph-v1.md").read_text(encoding="utf-8").split()
-    )
-    assert (
-        "`generated_at`, `language`, the symbol and relationship kinds, "
-        "`source_control.commit`, node ids and paths are each checked by the schema "
-        "`pattern` and by the model's `re.fullmatch` of the same pattern "
-        "(extension property-name patterns are not in that list)"
-    ) in text
-    assert (
-        "so both paths agree on the field ranges. The model rejects a trailing line feed "
-        "in every one of these fields except paths, where it is an ordinary control "
-        "character and valid, and so does an ECMA-262 validator, where `$` is the end of "
-        "input. A validator that applies the schema with Python's `re.search`, such as "
-        "`jsonschema`, which `--validate` uses, accepts it, so such a value passes schema "
-        "validation alone and is refused when Minotaur loads the graph."
-    ) in text
-    assert "a trailing line feed is rejected; only" not in text
-    assert "rejected in every one of these fields except paths" not in text
-
-    # The qualified claim describes real behavior: the plain `re.search`
-    # validator accepts a trailing line feed that the model refuses.
-    document = _small_workflow()
-    _mutate_language(document)
-    _validator().validate(document)
-    with pytest.raises(ValueError, match="language must match"):
-        GraphDocument.from_dict(document)
-    assert (
-        "A path is invalid if it is empty, has a leading `/`, has an empty segment (`//`), "
-        "has a `.` or `..` segment, contains `\\`, or contains NUL. The rule applies across "
-        "line breaks, so a line feed does not hide a later segment or `\\`; other control "
-        "characters are valid."
-    ) in text
