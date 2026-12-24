@@ -729,3 +729,27 @@ def test_matching_rules(tmp_path: Path, fact: str, messages: list[str]) -> None:
 def test_edge_at_matches_evidence_line_not_declaration(tmp_path: Path) -> None:
     wrong_line = CALL.replace("app.py:6", "app.py:5")
     assert "matched 0" in run(tmp_path, supported(f"expect = [{wrong_line}]"))[0]
+
+
+BROKEN_SOURCE = "def (:\n"
+PARSE_ERROR = '{ code = "parse-error", at = "app.py:1" }'
+
+
+def diagnostics_problems(tmp_path: Path, listed: list[str]) -> list[str]:
+    table = supported(f"expect = [{SYMBOLS}]", f"diagnostics = [{', '.join(listed)}]")
+    return [problem for problem in run(tmp_path, table, BROKEN_SOURCE) if "diagnostics" in problem]
+
+
+def test_listed_diagnostic_matching_the_report_is_accepted(tmp_path: Path) -> None:
+    assert diagnostics_problems(tmp_path, [PARSE_ERROR]) == []
+
+
+def test_diagnostics_are_counted_with_multiplicity(tmp_path: Path) -> None:
+    (problem,) = diagnostics_problems(tmp_path, [PARSE_ERROR, PARSE_ERROR])
+    assert "diagnostics differ" in problem
+
+
+def test_gap_edge_target_need_not_exist(tmp_path: Path) -> None:
+    gap = '{ edge = "calls", from = "app.caller", to = "app.not_yet" }'
+    table = 'status = "KNOWN_GAP"\nreason = "Not yet."\n' + f"expect = [{SYMBOLS}]\ngap = [{gap}]"
+    assert run(tmp_path, table) == []
