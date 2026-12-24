@@ -775,3 +775,88 @@ def test_gap_edge_target_need_not_exist(tmp_path: Path) -> None:
     gap = '{ edge = "calls", from = "app.caller", to = "app.not_yet" }'
     table = 'status = "KNOWN_GAP"\nreason = "Not yet."\n' + f"expect = [{SYMBOLS}]\ngap = [{gap}]"
     assert run(tmp_path, table) == []
+
+
+# --- generated page --------------------------------------------------------
+
+RENDER_SOURCE = 'FENCE = "```"\n\n\ndef helper():\n    return 1\n'
+RENDER_TOML = """\
+title = "Tiny | goal"
+question = "Does the page show it?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "Not recorded yet."
+expect = [{ symbol = "app.helper", kind = "function", at = "app.py:4" }]
+forbid = [{ edge = "calls", from = "app.helper", unresolved = "other", at = "app.py:5" }]
+gap = [{ edge = "calls", from = "app.helper", to = "app.later", at = "app.py:5" }]
+
+[javascript]
+status = "NOT_APPLICABLE"
+reason = "No such operation."
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "No such operation."
+"""
+COMMAND = "python3 scripts/generate_interpreter_catalog.py"
+
+
+def test_render_shows_vocabulary_table_sources_and_fact_groups(tmp_path: Path) -> None:
+    write_case(tmp_path, RENDER_TOML, RENDER_SOURCE)
+    page = catalog.render(catalog.load_cases(tmp_path / "cases", REGISTRY))
+    ordered = [
+        "# Interpreter edge-case catalog",
+        COMMAND,
+        "`SUPPORTED`",
+        "`PARTIAL`",
+        "`UNSUPPORTED`",
+        "`KNOWN_GAP`",
+        "`NOT_APPLICABLE`",
+        "| [007](#007--tiny--goal) | Tiny \\| goal | KNOWN_GAP | NOT_APPLICABLE | NOT_APPLICABLE |",
+        "### 007 \u2014 Tiny | goal",
+        "#### python \u2014 KNOWN_GAP",
+        "`app.py`",
+        '````python\nFENCE = "```"',
+        "**Recorded today**",
+        "**Must not be recorded**",
+        "**Missing today (known gap)**",
+        "#### javascript \u2014 NOT_APPLICABLE\n\nNo such operation.\n",
+    ]
+    position = -1
+    for part in ordered:
+        found = page.find(part, position + 1)
+        assert found > position, part
+        position = found
+    gap_sentence = "`app.later`"
+    assert page.count(gap_sentence) == 1
+    assert page.index("**Missing today (known gap)**") < page.index(gap_sentence)
+    assert page.index(gap_sentence) < page.index("#### javascript")
+    assert "Reported diagnostics" not in page
+    assert page.endswith("\n") and not page.endswith("\n\n")
+
+
+def assert_page_current(page: Path, cases: Any) -> None:
+    assert page.read_text(encoding="utf-8") == catalog.render(cases), (
+        f"{page.name} is out of date; regenerate it with: {catalog.REGENERATE_COMMAND}"
+    )
+
+
+def test_catalog_page_is_current() -> None:
+    assert_page_current(catalog.PAGE, COMMITTED)
+
+
+def test_page_comparison_passes_when_unchanged_and_fails_with_the_command(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(catalog.render(COMMITTED), encoding="utf-8")
+    assert_page_current(page, COMMITTED)
+    page.write_text(page.read_text(encoding="utf-8").replace("Case", "Cass", 1), encoding="utf-8")
+    with pytest.raises(AssertionError, match=re.escape(COMMAND)):
+        assert_page_current(page, COMMITTED)
+
+
+def test_main_writes_the_rendered_page(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    page = tmp_path / "page.md"
+    monkeypatch.setattr(catalog, "PAGE", page)
+    catalog.main()
+    assert page.read_text(encoding="utf-8") == catalog.render(COMMITTED)
