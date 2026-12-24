@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -60,10 +61,21 @@ def _paths(output: Path) -> set[str]:
     return {node["path"] for node in graph["nodes"] if node["node_class"] == "file"}
 
 
+def _declared_distribution_name() -> str:
+    """Return ``[project].name`` from the checkout's ``pyproject.toml``."""
+    # A text match rather than ``tomllib``: that module is 3.11+, and importing
+    # it would drop this whole module from a run on the declared 3.10 floor.
+    text = (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    table = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r'^name = "([^"]+)"\s*$', table, re.MULTILINE)
+    assert match, "pyproject.toml declares no [project].name"
+    return match.group(1)
+
+
 def _distribution_is_installed() -> bool:
     """Report whether this interpreter has the Minotaur distribution installed."""
     try:
-        metadata.distribution("minotaur")
+        metadata.distribution(_declared_distribution_name())
     except metadata.PackageNotFoundError:
         return False
     return True
@@ -954,7 +966,14 @@ def test_distribution_predicate_distinguishes_an_editable_install_from_an_absent
 ) -> None:
     """The console-script parity guard must follow installation metadata, not import paths."""
 
-    monkeypatch.setattr(metadata, "distribution", lambda name: object())
+    declared = _declared_distribution_name()
+
+    def installed_distribution(name: str) -> object:
+        if name != declared:
+            raise metadata.PackageNotFoundError(name)
+        return object()
+
+    monkeypatch.setattr(metadata, "distribution", installed_distribution)
     assert _distribution_is_installed()
 
     def missing_distribution(name: str) -> metadata.Distribution:
