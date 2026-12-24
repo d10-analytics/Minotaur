@@ -54,7 +54,9 @@ Before design, implementation or review, read in this order:
 - A rule with no owner system goes in
   [Repository-wide rules](README.md#repository-wide-rules).
 - User-visible behavior is documented in `docs/guides/` and `docs/concepts/`
-  and pinned by a test that reads the claim.
+  and proved by a test of the behavior through a real entry point, not by a
+  test that reads the page. Documentation tests check links, anchors, cited
+  test names, runnable commands and content derived from repository data.
 - Do not restate what code or tests show, inventories Minotaur answers, or
   counts the code determines.
 

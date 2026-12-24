@@ -33,10 +33,11 @@
 - Adding, moving, or removing a module, or changing the dependencies between
   systems, follows the
   [system map rule](docs/systems/README.md#repository-wide-rules).
-- Tests that read the documentation pin its claims, and
-  `tests/test_system_docs.py` checks every same-repository `.md` link and
-  anchor. Change a documented claim and its test together, and test
-  user-visible contracts through real entry points.
+- A documented behavior is proved by a test of that behavior through a real
+  entry point, not by a test that reads the documentation. Documentation tests
+  check links, anchors, cited test names, runnable commands and content derived
+  from repository data; `tests/test_system_docs.py` is the link and test-name
+  checker. Change a documented behavior and its test together.
 - Mark wall-clock-gated tests `slow`. Browser tests skip when Playwright (the
   `visualizer` extra) is not installed, unless
   `MINOTAUR_VISUALIZER_BROWSER_REQUIRED=1` is set.
