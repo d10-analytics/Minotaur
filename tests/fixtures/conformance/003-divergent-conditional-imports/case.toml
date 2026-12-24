@@ -1,0 +1,36 @@
+title = "Divergent or omitted conditional import routes"
+question = "When conditional import arms disagree or an arm omits the import, does the analyzer retain one unresolved focal use instead of a stale edge?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { edge = "references", from = "divergent.divergent", unresolved = "go", at = "divergent.py:6" },
+  { edge = "references", from = "divergent.divergent", unresolved = "go", at = "divergent.py:7" },
+  { edge = "references", from = "divergent.replaced_alias", unresolved = "lib.go", at = "divergent.py:16" },
+  { edge = "references", from = "omitted.omitted_else", unresolved = "go", at = "omitted.py:4" },
+  { edge = "references", from = "omitted.importing_and_terminated", unresolved = "go", at = "omitted.py:12" },
+  { edge = "imports", from = "module_if", to = "library.go", at = "module_if.py:4" },
+  { edge = "references", from = "module_if.caller", unresolved = "go", at = "module_if.py:8" },
+]
+forbid = [
+  { edge = "calls", from = "divergent.divergent" },
+  { edge = "references", from = "divergent.divergent", to = "library.go" },
+  { edge = "references", from = "divergent.divergent", to = "other.go" },
+  { edge = "calls", from = "divergent.replaced_alias" },
+  { edge = "references", from = "divergent.replaced_alias", to = "library.go" },
+  { edge = "references", from = "divergent.replaced_alias", to = "other.go" },
+  { edge = "calls", from = "omitted.omitted_else" },
+  { edge = "references", from = "omitted.omitted_else", to = "library.go" },
+  { edge = "calls", from = "omitted.importing_and_terminated" },
+  { edge = "references", from = "omitted.importing_and_terminated", to = "library.go" },
+  { edge = "calls", from = "module_if.caller" },
+  { edge = "references", from = "module_if.caller", to = "library.go" },
+]
+
+[javascript]
+status = "NOT_APPLICABLE"
+reason = "JavaScript ESM imports are module-level syntax and have no equivalent conditional binding operation."
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no corresponding conditional binding operation."

@@ -1,0 +1,24 @@
+title = "Eligible plain-dotted parent resolution"
+question = "Does an eligible plain-dotted import parent resolve a later call or load to the exact declaration without textual-prefix decoys?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { edge = "imports", from = "app", to = "pkg.sub", at = "app.py:1" },
+  { edge = "calls", from = "app", to = "pkg.sub.child.go", to_at = "pkg/sub/child.py:1", at = "app.py:2" },
+  { edge = "references", from = "app", to = "pkg.sub.child.go", to_at = "pkg/sub/child.py:1", at = "app.py:3" },
+]
+forbid = [
+  { edge = "calls", from = "app", to = "pkg.sub.sub.child.go" },
+  { edge = "references", from = "app", to = "pkg.sub.sub.child.go" },
+  { edge = "calls", from = "app", unresolved = "pkg.sub.child.go" },
+  { edge = "references", from = "app", unresolved = "pkg.sub.child.go" },
+]
+
+[javascript]
+status = "NOT_APPLICABLE"
+reason = "JavaScript uses relative named ESM imports rather than Python's plain-dotted parent import operation."
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no corresponding plain-dotted import operation."

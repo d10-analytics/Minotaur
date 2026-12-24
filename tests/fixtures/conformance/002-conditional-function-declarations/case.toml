@@ -1,0 +1,31 @@
+title = "Conditional function declaration identity"
+question = "When a function declaration is conditional, does the analyzer exclude uncertain declaration identity and keep later use unresolved?"
+
+[python]
+status = "UNSUPPORTED"
+reason = "Conditional function declarations are excluded from emitted identity, so a later use stays one unresolved reference."
+expect = [
+  { symbol = "app.caller", kind = "function", at = "app.py:9" },
+  { edge = "references", from = "app.caller", unresolved = "choose", at = "app.py:10" },
+]
+forbid = [
+  { symbol = "app.choose", at = "app.py:2" },
+  { symbol = "app.choose", at = "app.py:5" },
+]
+
+[javascript]
+status = "UNSUPPORTED"
+reason = "Conditional function declarations are excluded from emitted identity, so a later use stays one unresolved reference and records no call."
+expect = [
+  { symbol = "app.caller", kind = "function", at = "app.js:6" },
+  { edge = "references", from = "app.caller", unresolved = "choose", at = "app.js:6" },
+]
+forbid = [
+  { symbol = "app.choose", at = "app.js:2" },
+  { symbol = "app.choose", at = "app.js:4" },
+  { edge = "calls", from = "app.caller" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no corresponding conditional function declaration operation."

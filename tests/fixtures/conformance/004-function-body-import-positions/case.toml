@@ -1,0 +1,22 @@
+title = "Direct function-body import source positions"
+question = "When a direct named import appears in a function body, do calls and non-call loads after the import resolve at their own source positions?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { edge = "imports", from = "app", to = "library.helper", at = "app.py:2" },
+  { edge = "calls", from = "app.caller", to = "library.helper", at = "app.py:3" },
+  { edge = "references", from = "app.caller", to = "library.helper", at = "app.py:4" },
+]
+forbid = [
+  { edge = "calls", from = "app.caller", unresolved = "helper" },
+  { edge = "references", from = "app.caller", unresolved = "helper" },
+]
+
+[javascript]
+status = "NOT_APPLICABLE"
+reason = "JavaScript ESM imports are module-level syntax and have no equivalent conditional function-body import operation."
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no corresponding function-body import operation."
