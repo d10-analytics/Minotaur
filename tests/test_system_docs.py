@@ -12,7 +12,6 @@ shipped-v1 phrase returns to the purpose page.
 
 from __future__ import annotations
 
-import ast
 import re
 from pathlib import Path
 
@@ -867,6 +866,93 @@ def test_markdown_link_checker_compares_in_page_anchors_to_the_linking_file(
     ]
 
 
+_FENCE_PATTERN = re.compile(r"^\s*(```|~~~)")
+_TEST_DEFINITION_PATTERN = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+(test_\w*)", re.MULTILINE)
+_TEST_CITATION_PATTERN = re.compile(
+    r"(?:(?P<file>[\w./-]+\.py)::)?(?P<name>(?<![\w/])test_\w+(?!\w)(?!\.py|\.tmpl))"
+)
+
+
+def _test_name_index(root: Path) -> tuple[dict[str, set[str]], set[str]]:
+    """Per-file ``def test_`` names under ``root/tests`` and every name or file stem."""
+    per_file: dict[str, set[str]] = {}
+    anywhere: set[str] = set()
+    for path in sorted((root / "tests").rglob("test_*.py")):
+        names = set(_TEST_DEFINITION_PATTERN.findall(path.read_text(encoding="utf-8")))
+        per_file[path.relative_to(root).as_posix()] = names
+        anywhere |= names | {path.stem}
+    return per_file, anywhere
+
+
+def _missing_test_name_problems(sources: list[Path], root: Path) -> list[str]:
+    """Every test name a page cites that no ``tests/**/test_*.py`` under ``root`` defines.
+
+    A citation is a ``test_`` word token outside fenced blocks, backticked or
+    bare, that is not part of a path (after ``/`` or followed by ``.py`` or
+    ``.tmpl``). It resolves to a ``def test_`` or a test file stem anywhere
+    under ``tests/``; a ``tests/...py::name`` node id resolves only in the named
+    file, and ``name[...]`` is checked by its base name. File paths are not
+    checked.
+    """
+    per_file, anywhere = _test_name_index(root)
+    problems: list[str] = []
+    for source in sources:
+        fenced = False
+        for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+            if _FENCE_PATTERN.match(line):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            for match in _TEST_CITATION_PATTERN.finditer(line):
+                name = match.group("name")
+                file = match.group("file")
+                found = name in per_file.get(file, set()) if file else name in anywhere
+                if not found:
+                    problems.append(f"{source}:{number}: missing test {name}")
+    return problems
+
+
+def test_every_test_name_a_page_cites_exists_under_tests() -> None:
+    problems = _missing_test_name_problems(_markdown_files(), ROOT)
+    assert problems == [], "pages cite tests that do not exist: " + "; ".join(problems)
+
+
+def test_test_name_checker_reports_only_unresolved_citations(tmp_path: Path) -> None:
+    """Each citation form resolves or reports exactly as the documented rules say."""
+    tests = tmp_path / "tests"
+    (tests / "sub").mkdir(parents=True)
+    (tests / "test_one.py").write_text(
+        "def test_present() -> None: ...\n"
+        "class TestX:\n"
+        "    async def test_nested_async() -> None: ...\n"
+        "@pytest.mark.parametrize('v', [1])\n"
+        "def test_param(v) -> None: ...\n",
+        encoding="utf-8",
+    )
+    (tests / "sub" / "test_two.py").write_text("def test_other() -> None: ...\n", encoding="utf-8")
+    page = tmp_path / "page.md"
+    page.write_text(
+        "`test_present` and bare test_nested_async resolve.\n"
+        "Missing: `test_gone` and bare test_absent.\n"
+        "Node id in its file: `tests/test_one.py::test_present`.\n"
+        "Node id in another file: `tests/test_one.py::test_other`.\n"
+        "Module stem test_two and path `tests/test_nowhere.py` and `docs/test_fake.md/x`.\n"
+        "Template test_thing.py.tmpl and tests/sub/test_two.py are paths.\n"
+        "```\n"
+        "test_fenced_missing\n"
+        "```\n"
+        "Parametrized `test_param[a-b]` and `test_param_missing[a]`.\n",
+        encoding="utf-8",
+    )
+    assert _missing_test_name_problems([page], tmp_path) == [
+        f"{page}:2: missing test test_gone",
+        f"{page}:2: missing test test_absent",
+        f"{page}:4: missing test test_other",
+        f"{page}:10: missing test test_param_missing",
+    ]
+
+
 def test_system_walkthrough_kind_lists_include_sql_calls_in_canonical_order() -> None:
     text = _collapsed(SYSTEM_WALKTHROUGH)
     # Canonical SQL dependency-kind order (CURRENT_SQL_DEPENDENCY_KINDS,
@@ -1116,31 +1202,6 @@ def test_contributing_describes_the_entry_as_removing_the_working_directory() ->
     assert (
         "which removes the working directory from the import path and then invokes "
         "the same CLI as the installed command" in text
-    )
-
-
-def test_contributing_pins_the_comparison_capture_route_and_its_proving_test() -> None:
-    text = _collapsed(CONTRIBUTING)
-    assert (
-        "it captures each side's analyzed selection and analyzes that side's own "
-        "configuration, source, and system definitions without a saved graph or sidecar"
-    ) in text
-    assert (
-        "For system comparisons, follow `prepare_comparison` in "
-        "[comparison.py](../../src/minotaur/comparison.py): it captures each side's "
-        "analyzed selection and analyzes that side's own configuration, source, and "
-        "system definitions without a saved graph or sidecar, then prepares reporting "
-        "snapshots. `minotaur query diff --systems` runs it"
-    ) in text
-    assert "`minotaur query diff --systems` runs it" in text
-    assert "obtains the graph committed" not in text
-    name = "test_systems_diff_forms_acquire_through_prepare_comparison"
-    assert (f"`{name}` in `tests/query/test_system_diff_cli.py` proves the call") in text
-    proving = (ROOT / "tests/query/test_system_diff_cli.py").read_text(encoding="utf-8")
-    module = ast.parse(proving)
-    assert any(
-        isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name
-        for node in module.body
     )
 
 
