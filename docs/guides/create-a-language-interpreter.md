@@ -101,15 +101,17 @@ test covers the new interpreter. Update `ANALYZER_SEMANTICS_VERSION` to the fres
 fingerprint printed by that test, then follow the regeneration and later pin
 commit procedure in [contributing](contributing.md#changing-analyzer-output).
 
-After registering a new interpreter, maintain the [interpreter edge-case
-catalog](../concepts/interpreter-edge-cases.md) in this order: add one status
-row for every existing case; for each applicable row add a minimal example,
-expected graph facts, one owner marker, and one natural behavioral proof; add a
-new append-only case only when a source-proven invariant is genuinely new; then
-run the catalog integrity test followed by all six CI lanes. Keep language
-semantics owned by the interpreter: this process does not promise mixed-
-language graph composition or require separate interpreters to share internal
-algorithms.
+After registering a new interpreter, give every case under
+`tests/fixtures/conformance/` a status in its `case.toml`: a reason for every
+status except `SUPPORTED`, and sources and expected facts where the case
+applies. The conformance test refuses a registered language with no status. Add
+a case at the next free number only for a behavior no existing case covers.
+Then regenerate the [interpreter edge-case
+catalog](../concepts/interpreter-edge-cases.md) with
+`python3 scripts/generate_interpreter_catalog.py` and run all six CI lanes. Keep
+language semantics owned by the interpreter: this process does not promise
+mixed-language graph composition or require separate interpreters to share
+internal algorithms.
 
 ## Record source freshness
 

@@ -1,0 +1,31 @@
+title = "Direct call"
+question = "Does a call to a routine defined in the same file resolve to that routine?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { symbol = "app.helper", kind = "function", at = "app.py:1" },
+  { symbol = "app.caller", kind = "function", at = "app.py:5" },
+  { edge = "calls", from = "app.caller", to = "app.helper", at = "app.py:6" },
+]
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { symbol = "app.helper", kind = "function", at = "app.js:1" },
+  { symbol = "app.caller", kind = "function", at = "app.js:5" },
+  { edge = "calls", from = "app.caller", to = "app.helper", at = "app.js:6" },
+]
+
+[sql]
+status = "PARTIAL"
+reason = "A call to a user-defined function in a query resolves; a procedure run with EXEC records no call and is reported as unsupported syntax."
+expect = [
+  { symbol = "dbo.helper", kind = "sql:function", at = "app.sql:1" },
+  { symbol = "dbo.caller", kind = "sql:view", at = "app.sql:7" },
+  { symbol = "dbo.task", kind = "sql:procedure", at = "app.sql:11" },
+  { symbol = "dbo.runner", kind = "sql:procedure", at = "app.sql:15" },
+  { edge = "sql:calls", from = "dbo.caller", to = "dbo.helper", at = "app.sql:8" },
+]
+forbid = [{ edge = "sql:calls", from = "dbo.runner" }]
+diagnostics = [{ code = "unsupported-syntax", at = "app.sql:16" }]

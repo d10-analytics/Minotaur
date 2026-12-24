@@ -1,0 +1,21 @@
+title = "Unsupported import locals and `new` callees as references"
+question = "When an unsupported import local or a `new` callee is used, does the ordinary lookup record a reference instead of suppressing it or emitting a call?"
+
+[python]
+status = "NOT_APPLICABLE"
+reason = "Python imports always bind a name, so there is no unsupported-import local, and Python has no `new` callee operation."
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { edge = "references", from = "app", unresolved = "./lib.js#*", at = "app.js:1" },
+  { edge = "references", from = "app", unresolved = "utils", at = "app.js:2" },
+  { edge = "references", from = "app", unresolved = "utils.fmt", at = "app.js:2" },
+  { edge = "references", from = "app", to = "app.Widget", at = "app.js:4" },
+  { edge = "references", from = "app", unresolved = "unres", at = "app.js:5" },
+]
+forbid = [{ edge = "calls", from = "app" }]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no import local or constructor-call operation."

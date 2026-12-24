@@ -1,0 +1,17 @@
+title = "Unresolved reference"
+question = "Does a use of a name that nothing in the analysis defines stay an unresolved reference instead of a guessed target?"
+
+[python]
+status = "SUPPORTED"
+expect = [{ edge = "references", from = "app.caller", unresolved = "missing", at = "app.py:2" }]
+forbid = [{ edge = "calls", from = "app.caller" }]
+
+[javascript]
+status = "SUPPORTED"
+expect = [{ edge = "references", from = "app.caller", unresolved = "missing", at = "app.js:2" }]
+forbid = [{ edge = "calls", from = "app.caller" }]
+
+[sql]
+status = "SUPPORTED"
+expect = [{ edge = "references", from = "dbo.recent", unresolved = "dbo.missing", at = "app.sql:2" }]
+forbid = [{ edge = "sql:reads-from", from = "dbo.recent" }]

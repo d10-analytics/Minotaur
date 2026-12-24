@@ -1,0 +1,24 @@
+title = "Literal dynamic import"
+question = "Does a dynamic import whose module name is a string literal record an import of that module?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "importlib.import_module is recorded only as an unresolved reference; the module it names is not linked."
+expect = [
+  { edge = "references", from = "app", unresolved = "importlib", at = "app.py:1" },
+  { edge = "references", from = "app.load", unresolved = "importlib.import_module", at = "app.py:5" },
+]
+gap = [{ edge = "imports", from = "app.load", to = "plugin", at = "app.py:5" }]
+
+[javascript]
+status = "UNSUPPORTED"
+reason = "A dynamic import() is recorded as an unresolved reference owned by the module, not as an import of the named module."
+expect = [{ edge = "references", from = "app", unresolved = "./plugin.js#dynamic", at = "app.js:2" }]
+forbid = [
+  { edge = "imports", from = "app" },
+  { edge = "imports", from = "app.load" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no module imports."

@@ -1,0 +1,31 @@
+title = "Inherited method through self"
+question = "Does a method inherited from a base class resolve when it is called through the instance and when it is passed as a bound method?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "Methods are not looked up on base classes, so each use through self stays an unresolved reference."
+expect = [
+  { edge = "references", from = "app.Child.run", unresolved = "self.shared", at = "app.py:10" },
+  { edge = "references", from = "app.Child.run", unresolved = "self.shared", at = "app.py:11" },
+  { edge = "calls", from = "app.Child.run", to = "app.register", at = "app.py:11" },
+]
+gap = [
+  { edge = "calls", from = "app.Child.run", to = "base.Base.shared", at = "app.py:10" },
+  { edge = "references", from = "app.Child.run", to = "base.Base.shared", at = "app.py:11" },
+]
+
+[javascript]
+status = "UNSUPPORTED"
+reason = "A member used through this records nothing, and members are not looked up on base classes."
+expect = [
+  { symbol = "base.Base.shared", kind = "method", at = "base.js:2" },
+  { edge = "calls", from = "app.Child.run", to = "app.register", at = "app.js:10" },
+]
+forbid = [
+  { edge = "calls", from = "app.Child.run", to = "base.Base.shared" },
+  { edge = "references", from = "app.Child.run" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no classes or methods."

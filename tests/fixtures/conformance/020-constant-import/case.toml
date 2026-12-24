@@ -1,0 +1,30 @@
+title = "Module-level constant import"
+question = "Does an imported module-level constant resolve to its definition?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "A module-level assignment is not a symbol, so the import of the constant and its use stay unresolved."
+expect = [
+  { edge = "imports", from = "app", to = "consts", at = "app.py:1" },
+  { edge = "references", from = "app", unresolved = "consts.LIMIT", at = "app.py:1" },
+  { edge = "references", from = "app.check", unresolved = "LIMIT", at = "app.py:5" },
+]
+gap = [
+  { symbol = "consts.LIMIT", at = "consts.py:1" },
+  { edge = "imports", from = "app", to = "consts.LIMIT", at = "app.py:1" },
+  { edge = "references", from = "app.check", to = "consts.LIMIT", at = "app.py:5" },
+]
+
+[javascript]
+status = "UNSUPPORTED"
+reason = "A top-level const whose value is not a function or arrow expression is not a symbol, so the imported name and its use stay unresolved."
+expect = [
+  { edge = "imports", from = "app", to = "consts", at = "app.js:1" },
+  { edge = "references", from = "app", unresolved = "./consts.js#LIMIT", at = "app.js:1" },
+  { edge = "references", from = "app.check", unresolved = "LIMIT", at = "app.js:4" },
+]
+forbid = [{ symbol = "consts.LIMIT", at = "consts.js:1" }]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no module-level constants or imports."

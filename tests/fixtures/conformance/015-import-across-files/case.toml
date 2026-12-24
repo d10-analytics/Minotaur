@@ -1,0 +1,27 @@
+title = "Import and call across files"
+question = "Does a use of a definition from another file resolve to that definition?"
+
+[python]
+status = "SUPPORTED"
+expect = [
+  { edge = "imports", from = "app", to = "library", at = "app.py:1" },
+  { edge = "imports", from = "app", to = "library.helper", at = "app.py:1" },
+  { edge = "calls", from = "app.caller", to = "library.helper", at = "app.py:5" },
+]
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { edge = "imports", from = "app", to = "lib", at = "app.js:1" },
+  { edge = "calls", from = "app.caller", to = "lib.helper", at = "app.js:4" },
+]
+
+[sql]
+status = "SUPPORTED"
+expect = [
+  { symbol = "dbo.orders", kind = "sql:table", at = "tables.sql:1" },
+  { symbol = "dbo.recent", kind = "sql:view", at = "views.sql:1" },
+  { edge = "contains", from = "tables.sql", to = "dbo.orders" },
+  { edge = "contains", from = "views.sql", to = "dbo.recent" },
+  { edge = "sql:reads-from", from = "dbo.recent", to = "dbo.orders", at = "views.sql:2" },
+]

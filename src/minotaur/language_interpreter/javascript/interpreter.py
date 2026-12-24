@@ -273,9 +273,7 @@ def _collect_declarations(
     method_containments: list[tuple[str, str]],
     line_index: LineIndex,
 ) -> None:
-    # EDGE-DECL-001: supports repeated direct functions; last binding wins; lexical shadowing.
     typ = getattr(statement, "type", None)
-    # EDGE-DECL-002: excludes conditional function identity; later uses remain unresolved.
     if (
         typ in {"FunctionDeclaration", "ClassDeclaration"}
         and getattr(statement, "id", None) is not None
@@ -302,7 +300,6 @@ def _collect_declarations(
                 if getattr(member, "type", None) != "MethodDefinition":
                     continue
                 key = getattr(member, "key", None)
-                # EDGE-EXPR-005: supports computed method keys without a key-text method label.
                 if getattr(member, "computed", False):
                     # A computed key is an executable expression, not a method
                     # name; the key and body are walked under the emitted class
@@ -311,7 +308,6 @@ def _collect_declarations(
                 method_name = _property_name(key)
                 if method_name is None:
                     continue
-                # EDGE-DECL-003: supports class get/set accessor roles; static is not encoded.
                 accessor_kind = getattr(member, "kind", None)
                 method = symbol_node(
                     f"{class_label}.{method_name}",
@@ -575,7 +571,6 @@ def _expressions(
             "ExportAllDeclaration",
             "ExportNamedDeclaration",
         }:
-            # EDGE-EXPR-002: supports anonymous default-export bodies owned by the module symbol.
             # A default export's declaration is an expression position, so it is
             # walked directly instead of through the statement: a bare
             # identifier reached as an unknown statement field would not count
@@ -710,7 +705,6 @@ def _walk(
             continue
         if node is None or not hasattr(node, "type"):
             continue
-        # EDGE-EXPR-004: supports unsupported import locals and new callees as references.
         typ = node.type
         shadows = shadows or set()
         if typ == "Identifier":
@@ -1064,7 +1058,6 @@ def _walk(
             continue
         if typ == "MethodDefinition":
             # A class member key names the member; only a computed key executes.
-            # EDGE-EXPR-006: supports class field and static-field exclusion for both class forms.
             # Field and static-field definitions have empty dispatch-table entries,
             # so neither their keys nor their initializers are walked, and a class
             # expression excludes them exactly as an emitted class declaration does.
@@ -1084,7 +1077,6 @@ def _walk(
             )
             continue
         # Types without a dedicated branch walk their classified child fields.
-        # EDGE-EXPR-001: supports non-use identifiers emitting no reference edges.
         # The children are pushed in reverse so they are walked in field order.
         children = _classified_children(node)
         pending.extend((child, shadows, True) for child in reversed(children))
@@ -1153,7 +1145,6 @@ def _walk_parameter_defaults(
     its names stay non-uses, but ``shadows`` is left unchanged so a later
     default or computed key still resolves the same name to its outer binding.
     """
-    # EDGE-EXPR-003: supports declaration and catch pattern defaults through the shared walker.
     if pattern is None or not hasattr(pattern, "type"):
         return
     typ = pattern.type

@@ -1,0 +1,28 @@
+title = "Class field and static-field exclusion for both class forms"
+question = "Do class field and static-field definitions produce key or initializer facts for either class form?"
+
+[python]
+status = "NOT_APPLICABLE"
+reason = "Python class fields are annotated assignments or `__init__` attributes and have no class-expression form."
+
+[javascript]
+status = "SUPPORTED"
+expect = [
+  { edge = "calls", from = "method", to = "method.helper", at = "method.js:2" },
+]
+forbid = [
+  { edge = "calls", from = "fields" },
+  { edge = "references", from = "fields" },
+  { edge = "calls", from = "pinned" },
+  { edge = "references", from = "pinned" },
+  { edge = "calls", from = "pinned.View" },
+  { edge = "references", from = "pinned.View" },
+  { edge = "references", from = "method" },
+  { edge = "references", from = "fields", unresolved = "field" },
+  { edge = "references", from = "fields", unresolved = "s" },
+  { edge = "references", from = "pinned", unresolved = "field" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no class or field definition operation."

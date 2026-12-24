@@ -1,0 +1,55 @@
+title = "Same-name accessor and overload declarations carry a declaration role"
+question = "When several definitions legitimately share one qualified name as property accessors or overload declarations, does each emitted declaration carry a declaration role that tells it apart?"
+
+[python]
+status = "PARTIAL"
+reason = "Recognition is syntactic on the decorator's final name, so an aliased decorator name such as `from typing import overload as ov` with `@ov` records no role."
+expect = [
+  { symbol = "app.parse", at = "app.py:11", role = "overload" },
+  { symbol = "app.parse", at = "app.py:15", role = "overload" },
+  { symbol = "app.parse", at = "app.py:19", role = "overload" },
+  { symbol = "app.parse", at = "app.py:22", role = false },
+  { symbol = "app.fetch", at = "app.py:27", role = "overload" },
+  { symbol = "app.fetch", at = "app.py:30", role = false },
+  { symbol = "app.aliased", at = "app.py:35", role = false },
+  { symbol = "app.aliased", at = "app.py:38", role = false },
+  { symbol = "app.mark", at = "app.py:42", role = false },
+  { symbol = "app.Gauge", at = "app.py:48", role = false },
+  { symbol = "app.Gauge.level", at = "app.py:50", role = "property" },
+  { symbol = "app.Gauge.level", at = "app.py:54", role = "setter" },
+  { symbol = "app.Gauge.level", at = "app.py:58", role = "getter" },
+  { symbol = "app.Gauge.level", at = "app.py:62", role = "deleter" },
+  { symbol = "app.Gauge.spelled", at = "app.py:66", role = "property" },
+  { symbol = "app.Gauge.convert", at = "app.py:70", role = "overload" },
+  { symbol = "app.Gauge.convert", at = "app.py:72", role = false },
+  { symbol = "app.Gauge.build", at = "app.py:77", role = "overload" },
+  { symbol = "app.Gauge.build", at = "app.py:80", role = false },
+  { symbol = "app.Gauge.cached", at = "app.py:84", role = false },
+  { symbol = "app.Gauge.plain", at = "app.py:87", role = false },
+  { symbol = "app.Stacked", at = "app.py:91", role = false },
+  { symbol = "app.Stacked.first", at = "app.py:94", role = "property" },
+  { symbol = "app.Stacked.second", at = "app.py:98", role = "overload" },
+  { symbol = "app.Stacked.first", at = "app.py:102", role = "setter" },
+  { symbol = "app.Stacked.first", at = "app.py:106", role = "overload" },
+]
+
+[javascript]
+status = "PARTIAL"
+reason = "`static` is not encoded in the role, so a `static get v` beside an instance `get v` both record role `get`."
+expect = [
+  { symbol = "lib.Gauge.constructor", at = "lib.js:2", role = false },
+  { symbol = "lib.Gauge.level", at = "lib.js:3", role = "get" },
+  { symbol = "lib.Gauge.level", at = "lib.js:4", role = "set" },
+  { symbol = "lib.Gauge.unit", at = "lib.js:5", role = "get" },
+  { symbol = "lib.Gauge.reset", at = "lib.js:6", role = false },
+  { symbol = "mixed.Pair.v", at = "mixed.js:2", role = "get" },
+  { symbol = "mixed.Pair.v", at = "mixed.js:3", role = "get" },
+]
+forbid = [
+  { symbol = "lib.size", at = "lib.js:8" },
+  { symbol = "lib.settings.size", at = "lib.js:8" },
+]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no property accessor or overload declarations that share one qualified name."

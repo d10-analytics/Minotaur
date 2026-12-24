@@ -1,0 +1,20 @@
+title = "Import inside a re-raising try"
+question = "Is a name imported inside a module-level try, whose handlers all re-raise, available to later uses?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "Imports inside a try suite keep conservative continuation behavior, so the later use stays unresolved even though every handler re-raises."
+expect = [
+  { edge = "imports", from = "app", to = "library", at = "app.py:2" },
+  { edge = "imports", from = "app", to = "library.helper", at = "app.py:2" },
+  { edge = "references", from = "app.caller", unresolved = "helper", at = "app.py:10" },
+]
+gap = [{ edge = "calls", from = "app.caller", to = "library.helper", at = "app.py:10" }]
+
+[javascript]
+status = "NOT_APPLICABLE"
+reason = "JavaScript ESM imports are module-level declarations and cannot appear inside try."
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no module imports."

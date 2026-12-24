@@ -1,0 +1,18 @@
+title = "Method on a constructor-assigned local"
+question = "Does a method call on a local assigned from a class constructor resolve to that class's method?"
+
+[python]
+status = "KNOWN_GAP"
+reason = "The local is not known to hold an instance of the class, so the method call records nothing."
+expect = [{ edge = "calls", from = "app.build", to = "widget.Widget", at = "app.py:5" }]
+gap = [{ edge = "calls", from = "app.build", to = "widget.Widget.render", at = "app.py:6" }]
+
+[javascript]
+status = "UNSUPPORTED"
+reason = "The local is not known to hold an instance of the class, so the method call records nothing."
+expect = [{ edge = "references", from = "app.build", to = "widget.Widget", at = "app.js:4" }]
+forbid = [{ edge = "calls", from = "app.build" }]
+
+[sql]
+status = "NOT_APPLICABLE"
+reason = "The bounded SQL slice has no classes, constructors or methods."
