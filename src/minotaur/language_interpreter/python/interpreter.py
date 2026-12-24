@@ -857,7 +857,6 @@ class _ScopeCallVisitor(ast.NodeVisitor):
         )
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        # EDGE-BIND-001: supports direct function-body named-import source-position resolution.
         state = self._flow_state()
         if state is None or state.flow_frozen:
             return
@@ -2112,8 +2111,6 @@ def _module_flow_states(
 
 
 def _join_flow_states(states: tuple[_ImportFlowState, ...]) -> _ImportFlowState:
-    # EDGE-BIND-002: supports agreeing conditional import routes after a flow join.
-    # EDGE-BIND-003: supports conservative unresolved divergent or omitted conditional routes.
     """Join conditional arms while retaining only agreeing import routes.
 
     Plain dotted imports need component-level agreement. The package root and
@@ -2680,7 +2677,6 @@ def _declaration_role(statement: ast.FunctionDef | ast.AsyncFunctionDef) -> str 
     such as ``from typing import overload as ov`` is not. Decorators are scanned
     top to bottom and the first recognised one decides the role.
     """
-    # EDGE-DECL-003: supports syntactic property, accessor and overload declaration roles.
     for decorator in statement.decorator_list:
         if isinstance(decorator, ast.Name):
             final_name = decorator.id
@@ -2706,8 +2702,6 @@ def _role_extensions(
 def _declarations(
     module: _Module,
 ) -> tuple[dict[str, str], dict[ast.stmt, _DeclaredSymbol], list[Node]]:
-    # EDGE-DECL-001: supports repeated direct declarations with last-binding bare-use resolution.
-    # EDGE-DECL-002: excludes conditional function declarations from emitted identity.
     declarations: dict[str, str] = {module.name: module.module_id}
     symbols: dict[ast.stmt, _DeclaredSymbol] = {}
     nodes: list[Node] = []
@@ -3697,7 +3691,6 @@ def _resolve_call(
     context: _ScopeContext,
     class_declarations: Mapping[str, str] | None,
 ) -> str | None:
-    # EDGE-BIND-004: supports eligible plain-dotted imports resolving to exact declaration targets.
     head = text.partition(".")[0]
     local_target = context.import_targets.get(head)
     if any(text == name or text.startswith(f"{name}.") for name in context.uncertain_import_names):
