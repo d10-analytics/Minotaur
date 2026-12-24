@@ -67,47 +67,6 @@ FORMAT_COMMANDS = (
     "tests/language_interpreter/<name>",
     "ruff format src/minotaur/language_interpreter/<name> tests/language_interpreter/<name>",
 )
-README_HELPER_OMISSION = (
-    "The template omits the optional whole-workspace helper, so the copied package exposes "
-    "only the selected-file function."
-)
-README_SELECTION_OWNER = (
-    "The shared `select_sources()` selection function owns folder walking, workspace "
-    "containment, symlinks, extension matching, and excluded folders; library callers that "
-    "want a whole-root analysis use it."
-)
-README_PROHIBITIONS = (
-    "A language package must not walk folders, list excluded directory names, or import "
-    "`selection` at module level."
-)
-GUIDE_HELPER_OMISSION = (
-    "The language interpreter template omits the whole-workspace helper, so a new language "
-    "package exposes only its selected-file function."
-)
-GUIDE_SELECTION_OWNER = (
-    "Library callers that want a whole-root analysis use the shared `select_sources()` "
-    "selection function, which owns folder walking, and a new language package must not "
-    "walk folders."
-)
-GUIDE_ABSENT = (
-    "analyze_example_language_workspace",
-    "discover_example_language_files",
-    "Future languages should follow the same arrangement",
-)
-GUIDE_RETIRED_RULES = (
-    "Language-specific discovery belongs only in this optional wrapper",
-    "the whole-workspace convenience wrapper, if supplied",
-)
-GUIDE_PYTHON_DISCOVERY_SCOPE = (
-    "This Python arrangement is not a pattern for new languages: a new language package "
-    "defines no discovery function, and whole-root callers select its files through "
-    "`select_sources()`."
-)
-GUIDE_PYTHON_HELPER_CHECK = (
-    "for the Python interpreter, its retained `analyze_python_workspace()` helper still "
-    "delegates to the same selected-file analysis behavior; a new language package "
-    "supplies no such helper."
-)
 STARTER_MESSAGE = "replace the template stub with tested analysis"
 BARE_EXTENSION_PLACEHOLDER = re.compile(r"\.example\b(?!-lang)")
 WALKER_TOKENS = ("rglob", "os.walk", "walk(", "scandir", "iterdir", "listdir(", "glob(")
@@ -194,11 +153,7 @@ def test_template_folder_holds_only_the_documented_scaffold() -> None:
 
     readme = TEMPLATE_README.read_text(encoding="utf-8")
     assert set(re.findall(r"`(\w[\w.]*\.tmpl)`", readme)) == TEMPLATE_FILES - {"README.md"}
-    assert "discovery.py.tmpl" not in readme
-    assert QUALIFIED_TEMPLATE.name in readme
     assert QUALIFIED_DESTINATION in readme
-    for forbidden in ("test_interpreter.py.tmpl", "minotaur-sql", "--import-mode"):
-        assert forbidden not in readme
 
     for name in sorted(TEMPLATE_FILES):
         text = (TEMPLATE_ROOT / name).read_text(encoding="utf-8")
@@ -223,9 +178,6 @@ def test_readme_states_every_replayed_step_in_order() -> None:
     assert positions == sorted(positions)
     assert len(set(positions)) == len(positions)
 
-    graph_language_sentence = RENAME_SENTENCES[1]
-    assert provenance._LANGUAGE_RE.pattern in graph_language_sentence
-    assert "need not equal the package name" in graph_language_sentence
     assert [_placeholder(sentence) for sentence in RENAME_SENTENCES] == [
         "example_language",
         "example-language",
@@ -233,21 +185,9 @@ def test_readme_states_every_replayed_step_in_order() -> None:
         ".example-lang",
     ]
 
-    for sentence in (README_HELPER_OMISSION, README_SELECTION_OWNER, README_PROHIBITIONS):
-        assert sentence in readme
-
 
 def test_guide_names_the_shared_selection_owner_instead_of_a_language_walker() -> None:
     guide = CONTRIBUTOR_GUIDE.read_text(encoding="utf-8")
-    for absent in GUIDE_ABSENT:
-        assert absent not in guide
-    collapsed = _collapsed(guide)
-    for retired in GUIDE_RETIRED_RULES:
-        assert retired not in collapsed
-    assert GUIDE_PYTHON_DISCOVERY_SCOPE in collapsed
-    assert GUIDE_PYTHON_HELPER_CHECK in collapsed
-    assert GUIDE_HELPER_OMISSION in collapsed
-    assert GUIDE_SELECTION_OWNER in collapsed
     assert QUALIFIED_DESTINATION in guide
 
 

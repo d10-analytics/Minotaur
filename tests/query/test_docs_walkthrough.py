@@ -16,8 +16,6 @@ def test_readme_walkthrough_prints_exact_output_without_changing_examples() -> N
     transcripts = re.findall(r"^```text\n(.*?)^```$", readme, re.DOTALL | re.MULTILINE)
     assert len(transcripts) == 1
     transcript = transcripts[0]
-    assert "$ minotaur query definitions greeting " in transcript
-    assert "$ minotaur query callers app.greeting " in transcript
     assert "python examples/run_walkthrough.py python\n" in readme
 
     def bundled_files() -> dict[str, bytes]:

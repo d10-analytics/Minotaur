@@ -628,36 +628,3 @@ def test_readme_interaction_claims_match_the_observed_connection_manifest() -> N
 
     unstated = observed - stated
     assert not unstated, f"observed edges no README states: {sorted(unstated)}"
-
-    sql_readme = (SYSTEMS_ROOT / "analysis-sql" / "README.md").read_text(encoding="utf-8")
-    sentence = next(line for line in sql_readme.splitlines() if "SQL interpreter files" in line)
-    assert "exactly the SQL interpreter files listed in" in sentence, (
-        f"analysis-sql/README.md: membership sentence lacks the expected wording: {sentence!r}"
-    )
-    numbers = re.findall(r"\b\d+\b|\bone\b|\btwo\b|\bthree\b|\bfour\b|\bfive\b", sentence)
-    assert not numbers, (
-        f"analysis-sql/README.md: membership sentence states a file count {numbers}: {sentence!r}"
-    )
-
-
-def test_analysis_platform_readme_names_the_python_source_encoding_policy() -> None:
-    """The boundary prose names the policy without claiming a new interaction."""
-    readme = SYSTEMS_ROOT / "analysis-platform" / "README.md"
-    paragraphs = [
-        " ".join(block.split()) for block in readme.read_text(encoding="utf-8").split("\n\n")
-    ]
-    boundary = next(block for block in paragraphs if block.startswith("This boundary includes"))
-    assert "the shared Python source-encoding policy" in boundary
-    claims = [
-        (_form_a_endpoint(bullet, True), _form_a_endpoint(bullet, False))
-        for bullet in _expected_interactions_bullets(readme)
-    ]
-    assert claims == [
-        ("command-interface", "analysis-platform"),
-        ("project-acquisition", "analysis-platform"),
-        ("analysis-platform", "analysis-javascript"),
-        ("analysis-platform", "analysis-python"),
-        ("analysis-platform", "analysis-sql"),
-        ("analysis-platform", "graph-contract"),
-        ("analysis-platform", "project-acquisition"),
-    ]

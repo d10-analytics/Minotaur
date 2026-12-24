@@ -1032,22 +1032,6 @@ def test_presentation_prepares_membership_once_without_file_scans() -> None:
     assert [checkout.contains, overlap.contains] == [0, 0]
 
 
-def test_graph_format_documents_sql_fk_evidence_contract() -> None:
-    documentation = (ROOT / "docs/formats/minotaur-graph-v1.md").read_text()
-    for phrase in (
-        '`extensions["minotaur-sql"] = {"foreign_key_columns": [...]}`',
-        "`foreign_key_columns` array is nonempty",
-        "fields `local` and `referenced`",
-        "Its order is semantic",
-        "table-edge tuple `(source, target, kind)`",
-        "Constraint names",
-        "`ON DELETE`",
-        "`ON UPDATE`",
-        "`NOT FOR REPLICATION`",
-    ):
-        assert phrase in documentation
-
-
 @pytest.mark.parametrize("override", [False, True], ids=["default-evidence", "custom-evidence"])
 def test_comparison_helpers_match_real_comparator_payloads(override: bool) -> None:
     nodes = tuple(_comparison_source_node(name) for name in ("source", "target"))

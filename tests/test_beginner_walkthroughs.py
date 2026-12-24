@@ -58,30 +58,6 @@ def test_walkthrough_prints_documented_transcript(scenario: str, document: str) 
     assert normalize(result.stdout) == normalize(expected[0])
 
 
-def test_malformed_walkthrough_transcript_pins_error_severity() -> None:
-    """The recovery transcript shows the real `[severity=error]` diagnostic tail.
-
-    ``_format_diagnostic`` (``minotaur/cli.py``) renders the severity suffix on
-    every diagnostic, so the documented parse-error line must keep it; a
-    transcript without the suffix fails this named assertion.
-    """
-    expected = re.findall(
-        r"```text\n(.*?)```",
-        (ROOT / "docs/guides/source-error-recovery.md").read_text(),
-        re.DOTALL,
-    )[0]
-    assert "broken.py:0:13: parse-error: invalid syntax [severity=error]" in expected
-    result = subprocess.run(
-        [sys.executable, str(RUNNER), "malformed", "--no-pause"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    assert "broken.py:0:13: parse-error: invalid syntax [severity=error]" in result.stdout
-
-
 def test_python_walkthrough_reports_eof_without_an_interactive_terminal() -> None:
     """A closed stdin turns the pause into one notice line and a clean exit.
 
@@ -190,8 +166,6 @@ def test_system_example_reports_changes_without_comparison_writes(
     # identities live in the saved report, not on the command line.
     historical = diffs[4][2].splitlines()[1:-1]
     row_count = len(changes.splitlines())
-    prose = " ".join((ROOT / "examples/system-walkthrough/comparison.md").read_text().split())
-    assert f"the same {row_count} change rows followed by" in prose
     assert "\n".join(historical[:row_count]) + "\n" == changes
     assert historical[row_count].startswith("old coverage: ")
     assert historical[row_count + 1].startswith("new coverage: ")

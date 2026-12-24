@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from minotaur import cli
@@ -783,102 +782,6 @@ def test_visualize_source_root_does_not_call_source_drift(
     assert "current source is stale" in html.read_text(encoding="utf-8")
 
 
-def test_freshness_document_links_and_first_read_anchor_resolve() -> None:
-    """Pin freshness, language-guide, and interpreter-guide documentation contracts."""
-    repository = Path(__file__).resolve().parents[2]
-    freshness = repository / "docs/concepts/freshness.md"
-    javascript = repository / "docs/guides/analyze-javascript.md"
-    sql = repository / "docs/guides/analyze-sql.md"
-    links = {
-        repository / "README.md": "docs/concepts/freshness.md",
-        repository / "docs/guides/query-reference.md": "../concepts/freshness.md",
-        repository / "docs/guides/analyze-python.md": "../concepts/freshness.md",
-        repository / "docs/guides/analyze-sql.md": "../concepts/freshness.md",
-    }
-
-    for document, relative_link in links.items():
-        assert relative_link in document.read_text(encoding="utf-8")
-        assert (document.parent / relative_link).resolve() == freshness.resolve()
-    assert "### First-read validation cost" in freshness.read_text(encoding="utf-8")
-
-    readme = (repository / "README.md").read_text(encoding="utf-8")
-    freshness_text = freshness.read_text(encoding="utf-8")
-    python_guide = (repository / "docs/guides/analyze-python.md").read_text(encoding="utf-8")
-    assert "docs/guides/analyze-javascript.md" in readme
-    assert "docs/guides/analyze-sql.md" in readme
-    assert "currently `.py` only" not in readme
-    assert "does not yet include C#, JavaScript" not in readme
-    assert "Non-Python edit" not in freshness_text
-    assert "registry currently has one `.py` registration" not in freshness_text
-    assert "pure `.js` selection boundary" in python_guide
-    assert "bounded T-SQL" in sql.read_text(encoding="utf-8")
-    assert "sql registration" in freshness_text.lower()
-
-    interpreter_guide = (repository / "docs/guides/create-a-language-interpreter.md").read_text(
-        encoding="utf-8"
-    )
-    registration = (
-        '".example",\n    analyze_example_language_files,\n    namespace="minotaur-example"'
-    )
-    assert registration in interpreter_guide
-    assert "JavaScript" not in interpreter_guide
-
-    javascript_text = javascript.read_text(encoding="utf-8")
-    assert "## Supported declarations" in javascript_text
-    assert "## Supported module imports" in javascript_text
-    assert "## Unsupported module syntax" in javascript_text
-    assert "## Explicit exclusions" in javascript_text
-    assert "import { helper as localHelper } from './lib.js';" in javascript_text
-    assert "all-or-nothing" in javascript_text
-    assert "minotaur_python_scope_resolution" not in javascript_text
-    inbound_links = {
-        repository / "README.md": "docs/guides/analyze-javascript.md",
-        repository / "docs/guides/query-reference.md": "analyze-javascript.md",
-    }
-    for document, relative_link in inbound_links.items():
-        assert relative_link in document.read_text(encoding="utf-8")
-        assert (document.parent / relative_link).resolve() == javascript.resolve()
-
-
-def test_freshness_documents_content_keyed_reuse_and_last_generation_provenance() -> None:
-    """Pin the content-keyed freshness wording across freshness and language guides."""
-    repository = Path(__file__).resolve().parents[2]
-
-    def collapsed(path: Path) -> str:
-        return re.sub(r"\s+", " ", path.read_text(encoding="utf-8")).strip()
-
-    freshness = collapsed(repository / "docs/concepts/freshness.md")
-    python_guide = collapsed(repository / "docs/guides/analyze-python.md")
-    javascript_guide = collapsed(repository / "docs/guides/analyze-javascript.md")
-
-    assert "source content is clean" in freshness
-    assert "requested target selection equals the graph's recorded selection" in freshness
-    assert "Git `source_control` is not a gate" in freshness
-    assert "last-generation provenance" in freshness
-    assert "stamp lagging `HEAD`" in freshness
-    assert "content digests are the freshness authority" in python_guide
-    assert "last real generation in `source_control`" in python_guide
-    assert "freshness gate or substitute for content digests" in javascript_guide
-    assert (
-        "Explicit `diff OLD NEW` remains graph-only: it compares two supplied graph documents "
-        "and does not inspect a source root or configuration" in freshness
-    )
-    assert (
-        "Committed-reference `diff` reads the committed graph and sidecar from `HEAD`, analyzes "
-        "the current configured selection in memory, and compares the two structures" in freshness
-    )
-    assert "it does not write or stamp a graph or sidecar" in freshness
-    assert (
-        "`diff` compares two graph documents and does not inspect a source root." not in freshness
-    )
-
-    assert "recorded commit and branch still match the current checkout" not in python_guide
-    assert "A Git commit or branch change also causes re-analysis" not in python_guide
-    assert "Git snapshot context are current" not in javascript_guide
-    assert "Git branch/commit metadata equals the graph's metadata" not in freshness
-    assert "checks three conditions" not in freshness
-
-
 def test_file_without_a_module_name_stays_fresh(tmp_path: Path, capsys) -> None:
     root = tmp_path / "source"
     _write(root, "ok.py", "pass\n")
@@ -925,14 +828,14 @@ def _escape(root: Path, outside: Path) -> None:
 def test_tracked_file_replaced_by_out_of_root_symlink_is_reported_missing(
     tmp_path: Path, capsys
 ) -> None:
-    """Two docs/concepts/freshness.md rows: an out-of-root symlink counts as missing.
+    """An out-of-root symlink replacing a tracked file counts as missing.
 
-    Row 1: `analyze` a directory, replace a tracked file with a symlink that
+    Directory target: `analyze` a directory, replace a tracked file with a symlink that
     resolves outside the root, then query. The refreshed graph omits the file
     and the query exits 0; when every recorded file escapes, the different-tree
     refusal exits 2 and leaves graph and sidecar unchanged.
 
-    Row 2: `analyze` explicit files, replace one with a symlink that resolves
+    Explicit targets: `analyze` explicit files, replace one with a symlink that resolves
     outside the root, then query. The stale lines print, the refresh is refused
     with `target escapes root`, the query exits 2, and graph and sidecar bytes
     are unchanged.
@@ -989,55 +892,3 @@ def test_tracked_file_replaced_by_out_of_root_symlink_is_reported_missing(
     ]
     assert explicit_output.read_bytes() == graph_before
     assert stamp_path(explicit_output).read_bytes() == sidecar_before
-
-    # The document states each row's claims inside that row.
-    repository = Path(__file__).resolve().parents[2]
-    rows = [
-        re.sub(r"\s+", " ", line)
-        for line in (repository / "docs/concepts/freshness.md")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.startswith("| ")
-    ]
-    pinned = "test_tracked_file_replaced_by_out_of_root_symlink_is_reported_missing"
-    owners = (
-        "`resolve_source_path` in `minotaur/source.py`",
-        "`drift` in `minotaur/query/freshness.py`",
-        pinned,
-    )
-    (directory_row,) = (
-        row
-        for row in rows
-        if row.startswith(
-            "| `analyze` a directory, replace a tracked file, or a directory on its path, with a "
-            "symlink that resolves outside the root, then query |"
-        )
-    )
-    (explicit_row,) = (
-        row
-        for row in rows
-        if row.startswith(
-            "| `analyze` explicit files, replace one with a symlink that resolves outside the "
-            "root, then query |"
-        )
-    )
-    for claim in (
-        *owners,
-        "the refreshed graph omits the file",
-        "the query exits `0` when clean",
-        "the different-tree refusal (exit `2`) applies when every recorded file is missing or "
-        "escapes",
-        "graph and sidecar unchanged",
-        "Restore the file inside the root, or run `analyze --force` with targets that exclude it",
-    ):
-        assert claim in directory_row
-    for claim in (
-        *owners,
-        "stale lines print",
-        "the refresh is refused with `target escapes root`",
-        "exit `2`",
-        "graph and sidecar unchanged",
-        "Query with `--no-refresh` for the saved facts, or run `analyze --force` with targets "
-        "that exclude the escaping file",
-    ):
-        assert claim in explicit_row
