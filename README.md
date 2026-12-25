@@ -121,13 +121,15 @@ and explains the boundary changes in plain language.
 
 ## Quick start
 
-Start with Python **3.10 or newer** and a local checkout of this repository.
+Start with Python **3.12 or newer** and a local checkout of this repository.
 Open a terminal in the repository directory (the directory containing
 `pyproject.toml`). Check your interpreter with `python3 --version` on Linux
 or macOS, or `py -3 --version` on Windows.
 
 Create and activate a virtual environment, which keeps this project's Python
-dependencies separate from other projects:
+dependencies separate from other projects. If you already have a virtual
+environment from an earlier Minotaur checkout, recreate it with Python 3.12
+so it runs on the supported interpreter.
 
 ```bash
 # Linux/macOS (bash or zsh)
@@ -155,9 +157,8 @@ An editable install makes commands use the source in this checkout, so edits
 are available without reinstalling. The installed `minotaur` command is the
 primary form. `python -m minotaur` is equivalent for ordinary projects: it
 runs the same CLI after removing the working directory from Python's import
-path. On Python 3.11 or newer, `python -P -m minotaur` additionally keeps the
-working directory off the import path for the whole process; Python 3.10 has
-no `-P` option.
+path. `python -P -m minotaur` additionally keeps the working directory off
+the import path for the whole process.
 
 From the same repository directory, run the first walkthrough:
 
@@ -194,7 +195,7 @@ The module form `python -m minotaur` removes the working directory from the
 import path before it loads Minotaur, but CPython loads a few modules before
 that guard runs, and a project that defines its own `minotaur` module still
 shadows the module form. For an untrusted checkout, use the installed
-`minotaur` console script, or `python -P -m minotaur` on Python 3.11 or newer.
+`minotaur` console script, or `python -P -m minotaur`.
 A `PYTHONPATH` that includes the project applies to every launcher, console
 script included, so that advice holds only when your environment does not put
 the project on the import path.
