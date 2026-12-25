@@ -13,7 +13,6 @@ import builtins
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TypeAlias
 
 from minotaur.graph_model.document import GraphDocument
 from minotaur.graph_model.evidence import Producer
@@ -297,7 +296,7 @@ def _child_nodes(node: ast.AST) -> Iterator[ast.AST]:
             yield value
 
 
-_Step: TypeAlias = "ast.AST | Iterator[_Step]"
+type _Step = ast.AST | Iterator[_Step]
 """One unit of traversal work: a node to visit, or a sequence of further steps."""
 
 

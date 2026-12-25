@@ -34,7 +34,6 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
-from typing import TypeVar
 
 from minotaur.git import GitInputError, PinnedCommit, TreeEntry
 from minotaur.language_interpreter import exclusions
@@ -271,7 +270,6 @@ class RevisionSnapshot:
 
 
 _ROOT = "."
-_T = TypeVar("_T")
 
 
 def _coordinate(value: str) -> str:
@@ -592,13 +590,13 @@ class CaptureStage:
             ) from error
 
 
-def capture_pair(
+def capture_pair[T](
     worktree_root: Path,
     before: str,
     after: str | None,
     *,
-    plan: Callable[[CaptureStage, CaptureStage], tuple[CaptureSelection, _T]],
-) -> tuple[RevisionSnapshot, RevisionSnapshot, _T]:
+    plan: Callable[[CaptureStage, CaptureStage], tuple[CaptureSelection, T]],
+) -> tuple[RevisionSnapshot, RevisionSnapshot, T]:
     """Capture both sides of a comparison, scoped to the planned selection.
 
     *before* is a revision; *after* is a revision, or ``None`` for the working
