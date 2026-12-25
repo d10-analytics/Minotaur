@@ -53,9 +53,9 @@ harness, the wall-clock performance gate, and real-browser tests. Duplicate
 push and pull-request runs for the same commit share a concurrency group, so
 only one completes. Pull requests from forks use the pull-request route.
 
-Every CI job runs on Python 3.12, including the quick and full test jobs. Each
-test job runs the full interpreter suite, including the PEP 695 generic-syntax
-tests.
+Every CI job runs on Python 3.12, including the quick and full test jobs. The
+interpreter suite, including the PEP 695 generic-syntax tests, runs on Python
+3.12. The wall-clock performance gate stays on the full group.
 
 Pushes to `main`, merge-queue commits, and manually dispatched feature-branch
 runs execute the full hosted group. Full verification includes the equivalence
