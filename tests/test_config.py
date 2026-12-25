@@ -1,22 +1,17 @@
 """Behavioral proofs for the versioned project configuration resolver.
 
 Covers discovery (AC-06), anchoring, absolutization, pass-through, and
-per-field precedence of the resolved set (AC-11), and the Python 3.10 TOML
-mechanism (AC-12): the guarded ``tomllib``/``tomli`` import shim and the
-conditional ``tomli`` dependency marker in ``pyproject.toml``.  Every named
+per-field precedence of the resolved set (AC-11).  Every named
 assertion fails if the behavior it pins is removed.
 """
 
 from __future__ import annotations
 
-import builtins
-import importlib
 import json
 import os
 import re
 import subprocess
 import sys
-import types
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -1681,66 +1676,6 @@ def test_read_toml_bytes_still_reports_ordinary_malformed_toml() -> None:
 
     assert "invalid TOML in shallow.toml" in str(error.value)
     assert "nests too deeply" not in str(error.value)
-
-
-# ---------------------------------------------------------------------------
-# AC-12: guarded tomllib/tomli shim and the pyproject.toml backport marker
-# ---------------------------------------------------------------------------
-
-
-def test_config_reloads_through_the_tomli_fallback(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    module = importlib.import_module("minotaur.config")
-    # Reload re-executes the module body, so every module-scope class (notably
-    # ConfigError) gets a NEW identity that no longer matches what other test
-    # modules captured at import time. Snapshot the state and restore it in the
-    # finally block so the reload leaves no re-aliased classes behind.
-    pre_state = dict(module.__dict__)
-    real_tomllib = module.tomllib
-    stand_in = types.ModuleType("tomli")
-    loads_calls: list[str] = []
-
-    def stand_in_loads(text: str) -> dict[str, object]:
-        loads_calls.append(text)
-        return real_tomllib.loads(text)
-
-    stand_in.loads = stand_in_loads
-    monkeypatch.setitem(sys.modules, "tomli", stand_in)
-    real_import = builtins.__import__
-
-    def block_tomllib(name: str, *args: object, **kwargs: object) -> object:
-        if name == "tomllib":
-            raise ModuleNotFoundError("No module named 'tomllib'")
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", block_tomllib)
-    try:
-        importlib.reload(module)
-        assert module.tomllib is stand_in
-
-        cfg_dir = tmp_path / "cfg"
-        cfg_dir.mkdir()
-        _write(cfg_dir, ".minotaur.toml", _CONFIG)
-
-        resolved = module.resolve_config(cfg_dir)
-        captured = module.parse_config_bytes(_CONFIG.encode(), source="historical.toml")
-
-        assert resolved.targets == ((cfg_dir / "src").resolve(),)
-        assert captured.targets == ("src",)
-        assert len(loads_calls) >= 2  # Disk and supplied routes use tomli.loads.
-    finally:
-        monkeypatch.undo()
-        module.__dict__.clear()
-        module.__dict__.update(pre_state)
-
-
-def test_pyproject_declares_the_tomli_backport_marker() -> None:
-    # A text match rather than a TOML import, mirroring the sibling dependency
-    # assertion; the marker is install-time metadata a runtime reload cannot see.
-    text = (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
-    dependencies = text.split("dependencies = [", 1)[1].split("]", 1)[0]
-    assert re.search(r"tomli>=2\.0; python_version < \"3\.11\"", dependencies)
 
 
 def test_discovery_ignores_absolute_git_dir_from_subdirectory(

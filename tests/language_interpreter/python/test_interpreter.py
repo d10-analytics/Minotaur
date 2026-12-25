@@ -2363,7 +2363,6 @@ def test_nested_class_body_global_overrides_enclosing_local_with_control(
     assert {location.range.start.line for location in calls[0].evidence[0].locations} == {6}
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_pep695_type_parameters_are_bound(tmp_path: Path) -> None:
     _write(
         tmp_path,
@@ -2388,7 +2387,6 @@ def test_pep695_type_parameters_are_bound(tmp_path: Path) -> None:
     assert "U" not in unresolved
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_nested_generic_function_headers_bind_their_type_parameters(tmp_path: Path) -> None:
     _write(
         tmp_path,
@@ -2406,7 +2404,6 @@ def test_nested_generic_function_headers_bind_their_type_parameters(tmp_path: Pa
     assert "T" not in unresolved
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_type_alias_parameters_do_not_bind_same_name_later_in_module(tmp_path: Path) -> None:
     _write(tmp_path, "app.py", "type Alias[T] = list[T]\nprint(T)\n")
 
@@ -2420,7 +2417,6 @@ def test_type_alias_parameters_do_not_bind_same_name_later_in_module(tmp_path: P
     assert unresolved == {"T"}
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_pep695_bounds_remain_references_while_type_parameters_are_bound(
     tmp_path: Path,
 ) -> None:
@@ -2442,7 +2438,6 @@ def test_pep695_bounds_remain_references_while_type_parameters_are_bound(
     assert unresolved == {"AliasBound", "FunctionBound"}
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_nested_generic_class_body_binds_its_type_parameters(tmp_path: Path) -> None:
     _write(
         tmp_path,
@@ -2460,7 +2455,6 @@ def test_nested_generic_class_body_binds_its_type_parameters(tmp_path: Path) -> 
     assert unresolved == {"ClassBound"}
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_function_nested_generic_class_method_keeps_type_parameters_only(
     tmp_path: Path,
 ) -> None:
@@ -2488,7 +2482,6 @@ def test_function_nested_generic_class_method_keeps_type_parameters_only(
     assert ("app.outer", "other.helper", RelationshipKind.CALLS.value) not in _edge_labels(result)
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 def test_direct_nested_generic_class_method_keeps_type_parameters_only(
     tmp_path: Path,
 ) -> None:
@@ -5372,8 +5365,6 @@ def test_nested_class_scope_filtering_restores_each_enclosing_view() -> None:
 def test_nested_class_traversal_restores_imports_for_following_statements(
     tmp_path: Path, generic: bool
 ) -> None:
-    if generic and sys.version_info < (3, 12):
-        pytest.skip("PEP 695 syntax requires Python 3.12")
     for module in ("outerlib", "classlib", "innerlib"):
         _write(tmp_path, f"{module}.py", "def helper():\n    return 1\n")
     outer_params = "[T]" if generic else ""
@@ -5755,12 +5746,7 @@ def test_dotted_import_final_binding_orders_preserve_real_routes(tmp_path: Path)
         "with open('unused') as (pkg, other):\n    pass",
         "try:\n    pass\nexcept* Exception as pkg:\n    pass",
         "match {'key': 1}:\n    case {'key': pkg}:\n        pass",
-        pytest.param(
-            "type pkg = int",
-            marks=pytest.mark.skipif(
-                sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12"
-            ),
-        ),
+        "type pkg = int",
         "for value in ():\n    pass\nelse:\n    pkg = 1",
         "while False:\n    pass\nelse:\n    pkg = 1",
         "try:\n    pass\nexcept Exception:\n    pass\nelse:\n    pkg = 1\nfinally:\n    pkg = 2",
@@ -10459,7 +10445,6 @@ _TYPE_ALIAS_CASES: dict[str, tuple[str, dict[str, object]]] = {
 }
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="PEP 695 syntax requires Python 3.12")
 @pytest.mark.parametrize("placement", _PLACEMENTS)
 @pytest.mark.parametrize("case", sorted(_TYPE_ALIAS_CASES))
 def test_a_class_body_type_alias_sees_the_class_namespace(
