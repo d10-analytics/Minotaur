@@ -35,10 +35,7 @@ is present must be compared -- a present root that cannot be is a failure,
 never a skip.  The final ``totals:`` line reports how many roots were compared
 against how many were requested so the number itself is the merge gate.
 
-Both interpreters must be CPython 3.11 or newer: import isolation rests on
-``PYTHONSAFEPATH``, which older interpreters ignore, and with the working
-directory set to a source root the branch side would then silently import the
-baseline package instead of its own.
+Both interpreters must be CPython 3.12 or newer.
 
 The comparison is byte-for-byte, so it can only ever be run against a baseline
 that is *meant* to give the same answers.  When a change intentionally alters
@@ -266,10 +263,10 @@ def _check_import(side: Side, cwd: Path | None = None) -> str | None:
         major, minor = (int(value) for value in version_line.split())
     except ValueError:
         return f"{side.name} import probe returned an invalid Python version: {version_line!r}"
-    if (major, minor) < (3, 11):
+    if (major, minor) < (3, 12):
         return (
-            f"{side.name} interpreter is Python {major}.{minor}; import isolation needs"
-            " PYTHONSAFEPATH, which only CPython 3.11+ honours"
+            f"{side.name} interpreter is Python {major}.{minor};"
+            " Minotaur requires Python 3.12 or newer"
         )
     imported = Path(imported_line.strip()).resolve()
     if not _under(imported, side.src):
