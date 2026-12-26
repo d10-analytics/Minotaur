@@ -10,9 +10,8 @@ without spelling out the graph path and source root again.
 
 This guide documents the configuration contract the current CLI ships: the
 `.minotaur.toml` format and its schema version, how a configuration file is
-located, how configured values combine with explicit command-line values,
-how every configured path is anchored, and the Python 3.10 compatibility
-mechanism behind TOML parsing.
+located, how configured values combine with explicit command-line values, and
+how every configured path is anchored.
 
 ## File format and schema version
 
@@ -364,29 +363,3 @@ wrongly typed field, a config target escaping the declared root, or a
 `--config` file that does not exist. The message tells you which field or
 path to fix, and no graph or stamp sidecar is produced by the failed
 invocation.
-
-## Python 3.10 compatibility
-
-Minotaur's supported Python floor is 3.10, which has no standard-library
-`tomllib` (that module arrived in Python 3.11). TOML is therefore read through
-exactly one compatibility mechanism that is effective on Python 3.10 only:
-
-* `pyproject.toml` declares the conditional dependency
-  `tomli>=2.0; python_version < "3.11"`, so `tomli` is installed only on
-  Python versions below 3.11.
-* The configuration module imports TOML only through a guarded shim:
-
-  ```python
-  try:
-      import tomllib
-  except ModuleNotFoundError:  # Python < 3.11
-      import tomli as tomllib
-  ```
-
-On Python 3.11 and newer the standard-library `tomllib` import succeeds and
-`tomli` is never installed or imported, so there is no mandatory third-party
-TOML dependency on 3.11+. On Python 3.10 the marker installs `tomli` and the
-guarded fallback binds it as the module's `tomllib`, so configuration parsing
-works unchanged on the floor version. Users do not need to install anything
-by hand: a normal install pulls in `tomli` exactly when the running Python is
-below 3.11.

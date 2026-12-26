@@ -364,8 +364,7 @@ def test_load_boundary_uses_orjson_without_a_decoder_fallback() -> None:
 
 
 def test_orjson_is_a_declared_runtime_dependency() -> None:
-    # A text match rather than ``tomllib``: that module is 3.11+, and importing
-    # it would drop this whole module from a run on the declared 3.10 floor.
+    # A text match keeps this check independent of a TOML parser.
     text = (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     dependencies = text.split("dependencies = [", 1)[1].split("]", 1)[0]
     assert re.search(r'^\s*"orjson>=[\d.]+",?\s*$', dependencies, re.MULTILINE)

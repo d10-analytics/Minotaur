@@ -956,7 +956,8 @@ def test_drift_row_survives_a_scratch_path_that_collides_with_the_old_placeholde
         (3, 8, True),
         (3, 9, True),
         (3, 10, True),
-        (3, 11, False),
+        (3, 11, True),
+        (3, 12, False),
         (3, 100, False),
         (4, 0, False),
     ],
@@ -970,7 +971,7 @@ def test_import_probe_runs_from_each_root_and_refuses_an_old_interpreter(
     refused: bool,
 ) -> None:
     """The isolation proof must run in the comparison's own configuration
-    (``cwd`` = the root) and reject interpreters that ignore PYTHONSAFEPATH."""
+    (``cwd`` = the root) and reject interpreters below 3.12."""
 
     seen: list[Path | None] = []
     real_run = harness._run
@@ -991,7 +992,7 @@ def test_import_probe_runs_from_each_root_and_refuses_an_old_interpreter(
     monkeypatch.setattr(harness, "_run", reported_python)
     error = harness._check_import(side, cwd=baseline_src)
     if refused:
-        assert error is not None and "PYTHONSAFEPATH" in error and "3.11+" in error
+        assert error is not None and "Python 3.12 or newer" in error
     else:
         assert error is None
 

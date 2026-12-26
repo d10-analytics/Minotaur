@@ -50,7 +50,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Generic, Literal, TypeVar, cast, overload
+from typing import Any, Literal, cast, overload
 
 from minotaur.graph_model._parsing import _jcs_serialize
 from minotaur.graph_model.document import GraphDocument
@@ -404,7 +404,6 @@ def _render_groups(targets: Iterable[TargetDetail]) -> str:
 # ---------------------------------------------------------------------------
 
 _QUERY_NAMES = ("surface", "consumers", "system-deps")
-RecordT = TypeVar("RecordT", SurfaceRecord, ConsumersRecord, SystemDepsRecord)
 
 
 def _freeze_json(value: object) -> object:
@@ -630,7 +629,7 @@ def _record_row_key(record: object) -> RowKey:
 
 
 @dataclass(frozen=True, slots=True)
-class SystemReport(Generic[RecordT]):
+class SystemReport[RecordT: (SurfaceRecord, ConsumersRecord, SystemDepsRecord)]:
     """Pure report produced from one immutable prepared graph snapshot."""
 
     query: str
@@ -853,7 +852,7 @@ class SystemsReport:
 
 
 @dataclass(frozen=True, slots=True)
-class SystemQueryResult(Generic[RecordT]):
+class SystemQueryResult[RecordT: (SurfaceRecord, ConsumersRecord, SystemDepsRecord)]:
     """The report plus invocation facts, retaining the report object."""
 
     report: SystemReport[RecordT] | SystemsReport
@@ -884,7 +883,7 @@ class SystemQueryResult(Generic[RecordT]):
         return result
 
 
-def compose_system_query(
+def compose_system_query[RecordT: (SurfaceRecord, ConsumersRecord, SystemDepsRecord)](
     report: SystemReport[RecordT] | SystemsReport, invocation: QueryInvocation
 ) -> SystemQueryResult[RecordT]:
     """Compose typed snapshot and invocation facts without reparsing output."""

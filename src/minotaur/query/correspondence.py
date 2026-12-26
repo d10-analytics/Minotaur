@@ -13,7 +13,6 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TypeAlias
 
 from minotaur.graph_model.document import GraphDocument
 from minotaur.graph_model.node import Node
@@ -22,8 +21,8 @@ from minotaur.graph_model.relationship import Relationship
 from minotaur.graph_model.validation import ValidationReport, validate_document
 from minotaur.query.sql import CURRENT_SQL_DEPENDENCY_KINDS
 
-NodeKey: TypeAlias = tuple[object, ...]
-RelationshipKey: TypeAlias = tuple[NodeKey, NodeKey, str]
+type NodeKey = tuple[object, ...]
+type RelationshipKey = tuple[NodeKey, NodeKey, str]
 
 #: Consumers, dependencies, and overview connections report all current
 #: boundary relationships; correspondence admits exactly these kinds in

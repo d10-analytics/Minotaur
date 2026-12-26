@@ -2,8 +2,8 @@
 
 ## Environment and verification
 
-- Minotaur supports Python 3.10 or newer; CI tests 3.11 and 3.12, and mypy
-  targets 3.11 (`pyproject.toml`).
+- Minotaur supports Python 3.12 or newer. CI tests 3.12, and mypy targets
+  3.12 (`pyproject.toml`).
 - Give each checkout its own virtual environment with the `dev` extra:
   `python3 -m venv .venv`, then `.venv/bin/python -m pip install -e ".[dev]"`
   (Linux/macOS paths; see [Quick start](README.md#quick-start) for Windows).

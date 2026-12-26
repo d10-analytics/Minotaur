@@ -63,8 +63,7 @@ def _paths(output: Path) -> set[str]:
 
 def _declared_distribution_name() -> str:
     """Return ``[project].name`` from the checkout's ``pyproject.toml``."""
-    # A text match rather than ``tomllib``: that module is 3.11+, and importing
-    # it would drop this whole module from a run on the declared 3.10 floor.
+    # A text match keeps this check independent of a TOML parser.
     text = (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     table = text.split("[project]", 1)[1].split("\n[", 1)[0]
     match = re.search(r'^name = "([^"]+)"\s*$', table, re.MULTILINE)

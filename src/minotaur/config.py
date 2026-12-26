@@ -25,14 +25,13 @@ config file's folder before any resolved set is returned.  Config-sourced paths
 are anchored and emitted absolute and canonical, while explicit CLI-provided
 values pass through unmodified and win per field.
 
-TOML is read only through the guarded ``tomllib``/``tomli`` shim: Python 3.11+
-uses the standard-library ``tomllib`` and the conditional dependency installs
-``tomli`` on Python < 3.11, keeping exactly one compatibility backport.
+TOML is read with the standard-library ``tomllib`` module.
 """
 
 from __future__ import annotations
 
 import re
+import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
@@ -40,11 +39,6 @@ from pathlib import Path
 from types import MappingProxyType
 
 from minotaur import git
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
-    import tomli as tomllib  # type: ignore[import-not-found, no-redef]
 
 _CONFIG_FILENAME = ".minotaur.toml"
 _SECTION = "minotaur"
@@ -272,7 +266,7 @@ def read_toml_file(path: Path) -> dict[str, object]:
     Config-vocabulary-neutral file-read/parse seam: it applies no
     ``[minotaur]`` section or field checks and no anchoring, so callers read
     any TOML file (the committed ``system.toml`` files read by the system
-    loader, for example) through the same guarded ``tomllib`` shim as the
+    loader, for example) through the same ``tomllib`` reader as the
     project contract.  Read and parse failures raise a :class:`ConfigError`
     naming the path, mirroring the project-config read/parse errors.
     """
